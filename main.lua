@@ -1,25 +1,25 @@
+local arg = arg
+
 local inspect = require("C_inspect")
 local file2io = require("file2io")
 
 local cnano = require("cnano")
 
 local compiler = cnano.newCompiler()
-compiler:set("one.nano")
+compiler:set(arg[1])
 
 if not compiler:finished() then
     while not compiler:finished() and not compiler:getFailed() do
-        print(compiler:tick())
+        compiler:tick()
     end
-	compiler:tick()
+    compiler:tick()
 end
 
 if compiler:getFailed() then
     for k, v in ipairs(compiler:getErrors()) do
-        print(v)
+        io.stderr:write(v)
+        io.stderr:write("\n")
     end
 else
-	
-	print(inspect(compiler:getLexerResult()))
-	print(inspect(compiler:getParserResult()))
+    print(inspect(compiler:getParserResult()))
 end
-

@@ -1,8 +1,0 @@
-var x = 10;
-var y = 50 or 0.0;
-var test = "this is a test";
-var bool1 = false;
-var bool2 = true;
-var test1 :List<List<bool>>: = [[false], [true], [false]];
-
-var cast = 10.1:int:;

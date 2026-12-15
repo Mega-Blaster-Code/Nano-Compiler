@@ -1,0 +1,109 @@
+{
+  body = { {
+      args = { <1>{
+          kind = "ARG_DEF",
+          name = "n",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        } },
+      body = { {
+          body = { {
+              expression = {
+                kind = "LITERAL_INT",
+                value = "1"
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "n"
+            },
+            operation = "<=",
+            right = {
+              kind = "CAST",
+              target = {
+                node = {},
+                type = "TYPE_INT"
+              },
+              value = {
+                kind = "LITERAL_FLOAT",
+                value = "1.0"
+              }
+            }
+          },
+          kind = "IF"
+        }, {
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "n"
+            },
+            operation = "*",
+            right = {
+              args = { {
+                  expression = {
+                    kind = "BINARY_EXPRESSION",
+                    left = {
+                      kind = "VAR_REF",
+                      name = "n"
+                    },
+                    operation = "-",
+                    right = {
+                      kind = "LITERAL_INT",
+                      value = "1"
+                    }
+                  },
+                  kind = "ARG_CALL",
+                  type = "TYPE_INT"
+                } },
+              kind = "FUNCTION_CALL",
+              name = "factorial"
+            }
+          },
+          kind = "RETURN"
+        },
+        _from_function = {
+          name = "factorial",
+          type = <2>{
+            node = {},
+            type = "TYPE_INT"
+          }
+        },
+        _vars = {
+          n = <table 1>
+        }
+      },
+      kind = "FUNCTION_DECLARATION",
+      name = "factorial",
+      type = <table 2>
+    }, <3>{
+      expression = {
+        args = { {
+            expression = {
+              kind = "LITERAL_INT",
+              value = "5"
+            },
+            kind = "ARG_CALL",
+            type = "TYPE_INT"
+          } },
+        kind = "FUNCTION_CALL",
+        name = "factorial"
+      },
+      kind = "VAR_DECLARATION",
+      name = "result",
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    },
+    _vars = {
+      result = <table 3>
+    }
+  },
+  kind = "PROGRAM"
+}

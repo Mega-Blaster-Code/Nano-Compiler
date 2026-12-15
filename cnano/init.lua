@@ -18,10 +18,6 @@ function _M.setFileReadCallback(fn)
     _M.file2ioSeted = true
 end
 
--- names that parser.lua uses but tokens.lua spells differently
-_M.tokens.tokens.LOWER = _M.tokens.tokens.LESS
-_M.tokens.tokens.CLOSE_PARENTHESES = _M.tokens.tokens.CLOSED_PARENTHESES
-
 local lexer = require(path .. ".lexer")
 local parser = require(path .. ".parser")
 
@@ -158,7 +154,6 @@ function compiler:tickLexer()
         return self:step(lex)
     end
 
-    print("FINSHED", lex:getTokens())
     self.tokens = lex:getTokens()
     self.parser = parser.newParser():set(self.tokens, self.file_path)
     self.stage = "PARSER"

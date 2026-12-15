@@ -339,6 +339,27 @@ function lexer:lexString()
     return true
 end
 
+function lexer:lexComment()
+    self:consume()
+    self:consume()
+
+    while true do
+        local ch = self:peek()
+
+        if not ch then
+            break
+        end
+
+        if ch == "\n" then
+            break
+        end
+
+        self:consume()
+    end
+
+    return true
+end
+
 function lexer:lexNumber()
     local c, nxt = self:peek(), self:peek(1)
     local kind = TOKENS.NUMBER_INT
@@ -393,6 +414,10 @@ function lexer:lexComplex()
     local c = self:peek()
     if not c then
         return false
+    end
+
+    if c == "/" and self:peek(1) == "/" then
+        return self:lexComment()
     end
 
     if isDigit(c) then

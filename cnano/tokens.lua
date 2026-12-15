@@ -52,12 +52,14 @@ local tokens = {
     FUNCTION = "FUNCTION",
     WHILE = "WHILE",
     BREAK = "BREAK",
+	RETURN = "RETURN",
 
     IF = "IF",
     ELSE = "ELSE",
     ELSEIF = "ELSEIF",
 
-    NULL = "NULL" -- empty token
+    NULL = "NULL", -- empty token
+    COMMENT = "COMMENT"
 }
 
 local matches = {
@@ -85,7 +87,7 @@ local matches = {
     }, {
         str = ".",
         type = tokens.DOT
-    },{
+    }, {
         str = ";",
         type = tokens.SEMICOLON
     }, {
@@ -175,6 +177,9 @@ local matches = {
     }, {
         str = "break",
         type = tokens.BREAK
+    }, {
+        str = "return",
+        type = tokens.RETURN
     }, {
         str = "if",
         type = tokens.IF

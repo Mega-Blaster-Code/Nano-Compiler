@@ -28,7 +28,7 @@ local __math_priority_1 = {TOKENS.OR}
 local __math_priority_2 = {TOKENS.AND}
 
 local __math_priority_3 = {TOKENS.EQUAL_COMPARISON, TOKENS.GREATER_EQUAL, TOKENS.GREATER, TOKENS.LESS_EQUAL,
-                           TOKENS.LOWER, TOKENS.DIFFERENT}
+                           TOKENS.LESS, TOKENS.DIFFERENT}
 
 local __math_priority_4 = {TOKENS.ADD, TOKENS.SUB}
 
@@ -60,10 +60,13 @@ function _M.newParser()
     self.warns = {}
     self.operations = 0
 
+    self.eof_checked = false
+
     return self
 end
 
 function parser:set(tokens, file_path)
+    self.eof_checked = false
     self.tokens = tokens
     self.size = #tokens
     self.pointer = 1
@@ -163,9 +166,55 @@ function parser:warn(msg)
     self.warns[#self.warns + 1] = buildMessage(self, msg, "WARNING")
 end
 
+function parser:Epeek(off)
+    self.operations = self.operations + 1
+    local f = self.tokens[self.pointer + (off or 0)]
+    if not f then
+        self:EOFError()
+        return self.tokens[1] -- fallback to not crash but will result in error
+    end
+    return f
+end
+
 function parser:peek(off)
     self.operations = self.operations + 1
     return self.tokens[self.pointer + (off or 0)]
+end
+
+function parser:defineVar(var)
+    local ls = self:getLocalScope()
+    ls._vars = ls._vars or {}
+    ls._vars[var.name] = var
+end
+
+function parser:getVar(name)
+    for i = #self.scopes, 1, -1 do
+        local ls = self.scopes[i]
+        ls._vars = ls._vars or {}
+        local _vars = ls._vars
+        if _vars[name] then
+            return _vars[name]
+        end
+    end
+    return nil
+end
+
+function parser:setReturnType(type)
+    self._return_type = type
+end
+
+function parser:getReturnType()
+    return self._return_type
+end
+
+function parser:defineFunc(fn)
+    self._funcs = self._funcs or {}
+    self._funcs[fn.name] = fn
+end
+
+function parser:getFunc(name)
+    self._funcs = self._funcs or {}
+    return self._funcs[name]
 end
 
 function parser:getLocalScope()
@@ -177,10 +226,12 @@ function parser:openScope(body_pointer)
 end
 
 function parser:closeScope()
-    if #self.scopes < 1 then
+    if #self.scopes <= 1 then
         self:error("Can't close global scope")
+        return nil
     end
-    table.remove(self.scopes, #self.scopes)
+
+    return table.remove(self.scopes)
 end
 
 function parser:pushBack(content)
@@ -268,7 +319,26 @@ function parser:Eexpect(token)
 end
 
 function parser:finished()
-    return self.pointer > self.size or #self.errors > 0
+    return self.eof_checked or #self.errors > 0
+end
+
+function parser:parseCall()
+    local name = self:CEexpect(TOKENS.NAME):getString()
+
+    local fn = self:getFunc(name)
+    if not fn then
+        self:error("Attemp to call undefined function")
+        return {}
+    end
+
+    self:CEexpect(TOKENS.OPEN_PARENTHESES)
+    local args = self:parseCallArguments()
+
+    return {
+        kind = KINDS.FUNCTION_CALL,
+        args = args,
+        name = name
+    }
 end
 
 function parser:parsePrimary(canAcceptList)
@@ -284,7 +354,7 @@ function parser:parsePrimary(canAcceptList)
     if tok.type == TOKENS.OPEN_PARENTHESES then
         self:consume()
         local expr = self:parseExpression(canAcceptList)
-        self:CEexpect(TOKENS.CLOSE_PARENTHESES)
+        self:CEexpect(TOKENS.CLOSED_PARENTHESES)
         return expr
     end
 
@@ -363,7 +433,7 @@ function parser:parsePrimary(canAcceptList)
         return
     end
 
-    self:error(string.format("Invalid primary expression ['%s'] ['%s']", tok.token, tok.buf))
+    self:error(string.format("Invalid primary expression ['%s'] ['%s']", tok.type, tok:getString()))
 end
 
 function parser:parseCast(canAcceptList)
@@ -540,7 +610,7 @@ end
 
 function parser:getExpressionType(expression)
     if not expression then
-        print("NOT EXPRESSION")
+        self:error("Expected expression")
         return nil
     end
 
@@ -570,61 +640,109 @@ function parser:getExpressionType(expression)
         for _, value in ipairs(expression.values) do
             local currentType = self:getExpressionType(value)
 
-            if not currentType then
-                return nil
-            end
-
             if elementType and not self:compareTypes(elementType, currentType) then
-                return nil
+                self:error("Incompatible list element types")
             end
 
             elementType = elementType or currentType
         end
 
         if not elementType then
-            return nil
+            self:error("Cannot infer empty list type")
         end
 
         return self:makeListType(elementType)
 
     elseif kind == KINDS.UNARY_EXPRESSION then
         local op = expression.operation
+        local operand = self:getExpressionType(expression.expr)
 
         if op == "!" or op == "not" then
+            if operand.type ~= KINDS.TYPE_BOOL then
+                self:error("Unary operator '" .. op .. "' requires BOOL")
+            end
+
             return self:makeType(KINDS.TYPE_BOOL)
         end
 
-        return self:getExpressionType(expression.expr)
+        if operand.type ~= KINDS.TYPE_INT and operand.type ~= KINDS.TYPE_FLOAT then
+            self:error("Unary operator '" .. op .. "' requires a numeric type")
+        end
+
+        return operand
 
     elseif kind == KINDS.BINARY_EXPRESSION then
         local op = expression.operation
-
-        if op == "==" or op == "!=" or op == "<" or op == ">" or op == "<=" or op == ">=" or op == "and" or op == "or" then
-            return self:makeType(KINDS.TYPE_BOOL)
-        end
 
         local left = self:getExpressionType(expression.left)
         local right = self:getExpressionType(expression.right)
 
         if not left or not right then
-            return nil
+            self:error("Unable to determine expression types")
         end
 
-        if op == "/" or left.type == KINDS.TYPE_FLOAT or right.type == KINDS.TYPE_FLOAT then
-            return self:makeType(KINDS.TYPE_FLOAT)
+        local leftType = left.type
+        local rightType = right.type
+
+        local numeric = {
+            [KINDS.TYPE_INT] = true,
+            [KINDS.TYPE_FLOAT] = true
+        }
+
+        if op == "and" or op == "or" then
+            if leftType ~= KINDS.TYPE_BOOL or rightType ~= KINDS.TYPE_BOOL then
+                self:error("Operator '" .. op .. "' requires BOOL operands")
+            end
+
+            return self:makeType(KINDS.TYPE_BOOL)
+
+        elseif op == "==" or op == "!=" then
+            if not self:compareTypes(left, right) then
+                self:error("Cannot compare incompatible types")
+            end
+
+            return self:makeType(KINDS.TYPE_BOOL)
+
+        elseif op == "<" or op == ">" or op == "<=" or op == ">=" then
+            if not self:compareTypes(left, right) or not numeric[leftType] then
+                self:error(
+                    "Operator '" .. op .. "' requires compatible numeric operands " .. tostring(left.type.type) .. "  " ..
+                        tostring(right.type))
+            end
+
+            return self:makeType(KINDS.TYPE_BOOL)
+
+        elseif op == "+" or op == "-" or op == "*" or op == "/" or op == "%" then
+            if not numeric[leftType] or not numeric[rightType] then
+                self:error("Operator '" .. op .. "' requires numeric operands")
+            end
+
+            if leftType == KINDS.TYPE_FLOAT or rightType == KINDS.TYPE_FLOAT or op == "/" then
+                return self:makeType(KINDS.TYPE_FLOAT)
+            end
+
+            return self:makeType(KINDS.TYPE_INT)
         end
 
-        if self:compareTypes(left, right) then
-            return left
-        end
-
-        return nil
+        self:error("Unknown binary operator '" .. tostring(op) .. "'")
 
     elseif kind == KINDS.VAR_REF then
-        return nil
+        local var = self:getVar(expression.name)
+        if not var then
+            self:error("Undefined variable " .. expression.name)
+            return self:makeType(KINDS.TYPE_BOOL)
+        end
+        return var.type
+    elseif kind == KINDS.FUNCTION_CALL then
+        local fn = self:getFunc(expression.name)
+        if not fn then
+            self:error("Attemp to call undefined function " .. expression.name)
+            return self:makeType(KINDS.TYPE_BOOL)
+        end
+        return fn.type
     end
 
-    return nil
+    self:error("Cannot determine expression type for '" .. tostring(kind) .. "'")
 end
 
 function parser:parseType()
@@ -676,7 +794,6 @@ function parser:parseVarDef()
         self:consume()
 
         tbl.type = self:parseType()
-        self:CEexpect(TOKENS.COLON)
     end
 
     self:CEexpect(TOKENS.EQUAL_ASSIGNING)
@@ -685,7 +802,12 @@ function parser:parseVarDef()
 
     if tbl.type == KINDS.VAR_ANY_TYPE then
         tbl.type = (self:getExpressionType(tbl.expression) or {}).type
+        if not tbl.type then
+            self:error("Failed to get expression type")
+        end
     end
+
+    self:defineVar(tbl)
 
     return tbl
 end
@@ -698,29 +820,265 @@ function parser:checkParseVarDef()
     return false
 end
 
+function parser:checkParseComment()
+    if self:expect(TOKENS.COMMENT) then
+        return true
+    end
+    return false
+end
+
+function parser:parseNameNTypeDef()
+    local args = {}
+    while true do
+        if self:expect(TOKENS.CLOSED_PARENTHESES) then
+            self:consume()
+            break
+        end
+        local name = self:CEexpect(TOKENS.NAME):getString()
+        self:CEexpect(TOKENS.COLON)
+        local type = self:parseType()
+
+        local field = {
+            name = name,
+            type = type,
+            kind = KINDS.ARG_DEF
+        }
+
+        args[#args + 1] = field
+
+        if not self:expect(TOKENS.COMMA) then
+            self:CEexpect(TOKENS.CLOSED_PARENTHESES)
+            break
+        end
+        self:consume()
+    end
+
+    return args
+end
+
+function parser:parseCallArguments()
+    local args = {}
+    while true do
+        if self:expect(TOKENS.CLOSED_PARENTHESES) then
+            print(self:peek())
+            self:consume()
+            break
+        end
+        local expression = self:parseExpression()
+
+        local type = self:getExpressionType(expression)
+
+        if not type then
+            self:error("Failed to evaluate expression type")
+            return {}
+        end
+
+        args[#args + 1] = {
+            kind = KINDS.ARG_CALL,
+            expression = expression,
+            type = type.type
+        }
+
+        if not self:expect(TOKENS.COMMA) then
+            self:CEexpect(TOKENS.CLOSED_PARENTHESES)
+            break
+        end
+        self:consume()
+    end
+
+    return args
+end
+
+function parser:parseFunctionDef()
+    if #self.scopes ~= 1 then
+        self:error("Can't create a function inside of a another function or block")
+        return {}
+    end
+
+    self:consume()
+
+    local name = self:CEexpect(TOKENS.NAME):getString()
+    self:CEexpect(TOKENS.OPEN_PARENTHESES)
+
+    local args = self:parseNameNTypeDef()
+
+    self:CEexpect(TOKENS.COLON)
+    local fn_type = self:parseType()
+
+    self:CEexpect(TOKENS.OPEN_BRACES)
+
+    local tbl = {
+        name = name,
+        args = args,
+        type = fn_type,
+        kind = KINDS.FUNCTION_DECLARATION,
+        body = {
+			_from_function = {
+				name = name,
+				type = fn_type
+			},
+		}
+    }
+
+    self:defineFunc(tbl)
+	self:setReturnType(fn_type)
+
+    return tbl
+end
+
+function parser:checkParseFunctionDef()
+    if self:Epeek().type == TOKENS.FUNCTION then
+        return true
+    end
+    return false
+end
+
+function parser:parseIf()
+    self:consume()
+    self:CEexpect(TOKENS.OPEN_PARENTHESES)
+    local expression = self:parseExpression()
+    local type = self:getExpressionType(expression)
+    if not type then
+        self:error("Failed to evalueate expression type")
+        return {}
+    end
+
+    if type.type ~= KINDS.TYPE_BOOL then
+
+        self:error("Expression don't evaluate to boolean " .. inspect(type))
+        return {}
+    end
+
+    self:CEexpect(TOKENS.CLOSED_PARENTHESES)
+    self:CEexpect(TOKENS.OPEN_BRACES)
+
+    local tbl = {
+        expression = expression,
+        body = {},
+        kind = KINDS.IF
+    }
+
+    return tbl
+end
+
+function parser:checkParseIf()
+    if self:Epeek().type == TOKENS.IF then
+        return true
+    end
+    return false
+end
+
+function parser:parseReturn()
+    self:consume()
+
+    local fn
+
+    for i = #self.scopes, 1, -1 do
+        local scope = self.scopes[i]
+
+        if scope._from_function then
+            fn = scope._from_function
+            break
+        end
+    end
+
+    if not fn then
+        self:error("Can't return outside a function")
+    end
+
+    local expression = self:parseExpression()
+    local actualType = self:getExpressionType(expression)
+
+    if fn and actualType then
+        if not self:compareTypes(fn.type, actualType) then
+            self:error(
+                "Expected return type " .. tostring(fn.type.type) ..
+                " but received " .. tostring(actualType.type)
+            )
+        end
+    end
+
+    return {
+        kind = KINDS.RETURN,
+        expression = expression
+    }
+end
+
 function parser:tick()
     self.operations = 0
     local clock = os.clock()
 
-    if self:finished() then
+    if #self.errors > 0 then
         return self.operations, os.clock() - clock
     end
 
-    local body = {}
+    if self.pointer > self.size then
+        self.eof_checked = true
 
-    if self:checkParseVarDef() then
-        body = self:parseVarDef()
+        if #self.scopes > 1 then
+            self:error("Scope was not closed")
+        end
+
+        return self.operations, os.clock() - clock
+    end
+
+    local p = self:peek()
+
+    if self:expect(TOKENS.CLOSED_BRACES) then
+        self:consume()
+
+        if #self.scopes <= 1 then
+            self:error("Can't close global scope '}'")
+        else
+            self:closeScope()
+        end
 
         goto continue_tick
     end
 
-    ::continue_tick::
+    if self:expect(TOKENS.RETURN) then
+        self:pushBack(self:parseReturn())
 
-    self:pushBack(body)
+        goto continue_tick
+    end
+
+    if self:checkParseVarDef() then
+        self:pushBack(self:parseVarDef())
+        goto continue_tick
+    end
+
+    if self:checkParseComment() then
+        self:consume()
+        goto continue_tick
+    end
+
+    if self:checkParseFunctionDef() then
+        local branch = self:parseFunctionDef()
+        self:pushBack(branch)
+        self:openScope(branch.body, true)
+
+        for i, v in ipairs(branch.args) do
+            self:defineVar(v)
+        end
+
+        goto continue_tick
+    end
+
+    if self:checkParseIf() then
+        local branch = self:parseIf()
+        self:pushBack(branch)
+        self:openScope(branch.body)
+        goto continue_tick
+    end
 
     if self:expect(TOKENS.SEMICOLON) then
         self:consume()
+        goto continue_tick
     end
+
+    self:error("Unknown token/sintax " .. tostring(p.type))
+
+    ::continue_tick::
 
     return self.operations, os.clock() - clock
 end
