@@ -39,6 +39,7 @@ function _M.newCompiler()
     self.tree = {}
 
     self.errors = {}
+	self.warns = {}
 
     return self
 end
@@ -79,6 +80,10 @@ end
 
 function compiler:getErrors()
     return self.errors
+end
+
+function compiler:getWarns()
+	return self.warns
 end
 
 function compiler:fail(errors)
@@ -175,6 +180,10 @@ function compiler:tickParser()
     if p:finished() then
         self.tree = p:getTree()
         self.stage = "DONE"
+		for i, v in ipairs(self.parser:getWarns()) do
+			print("Warning!")
+			self.warns[#self.warns + 1] = v
+		end
         return 0, 0
     end
 

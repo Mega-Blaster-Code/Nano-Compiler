@@ -1,31 +1,31 @@
 local module = {}
 
 module.modes = {
-    read              = "r",
-    write             = "w",
-    append            = "a",
+    read = "r",
+    write = "w",
+    append = "a",
     read_write_update = "r+",
-    read_write_new    = "w+",
+    read_write_new = "w+",
     read_write_append = "a+",
 
-    read_binary              = "rb",
-    write_binary             = "wb",
-    append_binary            = "ab",
+    read_binary = "rb",
+    write_binary = "wb",
+    append_binary = "ab",
     read_write_update_binary = "r+b",
-    read_write_new_binary    = "w+b",
-    read_write_append_binary = "a+b",
+    read_write_new_binary = "w+b",
+    read_write_append_binary = "a+b"
 }
 
 module.read_modes = {
     all = "*all",
     line = "*line",
-    number = "*number",
+    number = "*number"
 }
 
 module.whence = {
     set = "set",
     cursor = "cur",
-    finish = "end",
+    finish = "end"
 }
 
 function module.fileExist(path)
@@ -42,12 +42,16 @@ local function hasMode(mode, c)
 end
 
 local function canRead(mode)
-    if not mode then return false end
+    if not mode then
+        return false
+    end
     return hasMode(mode, "r") or hasMode(mode, "+")
 end
 
 local function canWrite(mode)
-    if not mode then return false end
+    if not mode then
+        return false
+    end
     return hasMode(mode, "w") or hasMode(mode, "a") or hasMode(mode, "+")
 end
 

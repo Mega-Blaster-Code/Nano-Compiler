@@ -1,108 +1,104 @@
+Warning!
+Warning!
 {
   body = { {
       args = { <1>{
+          _was_used = {
+            column = 52,
+            line = 1,
+            used = true
+          },
           kind = "ARG_DEF",
-          name = "n",
+          name = "a",
           type = {
             node = {},
             type = "TYPE_INT"
           }
+        }, <2>{
+          _was_used = {
+            column = 52,
+            line = 1,
+            used = false
+          },
+          kind = "ARG_DEF",
+          name = "b",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, <3>{
+          _was_used = {
+            column = 52,
+            line = 1,
+            used = false
+          },
+          kind = "ARG_DEF",
+          name = "c",
+          type = {
+            node = {},
+            type = "TYPE_BOOL"
+          }
         } },
       body = { {
-          body = { {
-              expression = {
-                kind = "LITERAL_INT",
-                value = "1"
-              },
-              kind = "RETURN"
-            } },
           expression = {
-            kind = "BINARY_EXPRESSION",
-            left = {
-              kind = "VAR_REF",
-              name = "n"
-            },
-            operation = "<=",
-            right = {
-              kind = "CAST",
-              target = {
-                node = {},
-                type = "TYPE_INT"
-              },
-              value = {
-                kind = "LITERAL_FLOAT",
-                value = "1.0"
-              }
-            }
-          },
-          kind = "IF"
-        }, {
-          expression = {
-            kind = "BINARY_EXPRESSION",
-            left = {
-              kind = "VAR_REF",
-              name = "n"
-            },
-            operation = "*",
-            right = {
-              args = { {
-                  expression = {
-                    kind = "BINARY_EXPRESSION",
-                    left = {
-                      kind = "VAR_REF",
-                      name = "n"
-                    },
-                    operation = "-",
-                    right = {
-                      kind = "LITERAL_INT",
-                      value = "1"
-                    }
-                  },
-                  kind = "ARG_CALL",
-                  type = "TYPE_INT"
-                } },
-              kind = "FUNCTION_CALL",
-              name = "factorial"
-            }
+            kind = "VAR_REF",
+            name = "a"
           },
           kind = "RETURN"
         },
         _from_function = {
-          name = "factorial",
-          type = <2>{
+          name = "calculate",
+          type = <4>{
             node = {},
             type = "TYPE_INT"
           }
         },
         _vars = {
-          n = <table 1>
+          a = <table 1>,
+          b = <table 2>,
+          c = <table 3>
         }
       },
       kind = "FUNCTION_DECLARATION",
-      name = "factorial",
-      type = <table 2>
-    }, <3>{
+      name = "calculate",
+      type = <table 4>
+    }, <5>{
+      _was_used = {
+        column = 9,
+        line = 5,
+        used = true
+      },
       expression = {
-        args = { {
-            expression = {
-              kind = "LITERAL_INT",
-              value = "5"
-            },
-            kind = "ARG_CALL",
-            type = "TYPE_INT"
-          } },
-        kind = "FUNCTION_CALL",
-        name = "factorial"
+        kind = "LITERAL_INT",
+        value = "10"
       },
       kind = "VAR_DECLARATION",
-      name = "result",
+      name = "x",
       type = {
         node = {},
         type = "TYPE_INT"
       }
+    }, {
+      expression = {
+        kind = "BINARY_EXPRESSION",
+        left = {
+          kind = "VAR_REF",
+          name = "x"
+        },
+        operation = "+",
+        right = {
+          kind = "LITERAL_INT",
+          value = "1"
+        }
+      },
+      kind = "VAR_ASSIGNMENT",
+      target = {
+        kind = "VAR_REF",
+        name = "x"
+      }
     },
     _vars = {
-      result = <table 3>
+      x = <table 5>
     }
   },
   kind = "PROGRAM"

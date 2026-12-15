@@ -23,3 +23,8 @@ if compiler:getFailed() then
 else
     print(inspect(compiler:getParserResult()))
 end
+
+for k, v in ipairs(compiler:getWarns()) do
+    io.stderr:write(v)
+    io.stderr:write("\n")
+end
