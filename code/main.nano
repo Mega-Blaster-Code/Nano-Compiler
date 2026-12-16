@@ -1,0 +1,27 @@
+module "main"; // main entry point
+
+import "math";
+import "io";
+
+function getMin(a: int, b: float, c: float): float {
+	var tempA: float = extern.math.min_float(a:float:, b);
+	var tempB: float = extern.math.min_float(c, tempA);
+	return tempB;
+}
+
+function tsst():int{
+	return 0;
+}
+
+public function main(): int{
+	tsst();
+	tsst();
+	tsst();
+	tsst();
+	tsst();
+	tsst();
+	var PI:float = extern.math.PI();
+	extern.io.print_float(PI);
+	return 0;
+}
+

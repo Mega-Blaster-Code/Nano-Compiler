@@ -52,7 +52,13 @@ local tokens = {
     FUNCTION = "FUNCTION",
     WHILE = "WHILE",
     BREAK = "BREAK",
-	RETURN = "RETURN",
+    RETURN = "RETURN",
+
+    IMPORT = "IMPORT",
+	PUBLIC = "PUBLIC",
+	PRIVATE = "PRIVATE",
+	EXTERN = "EXTERN",
+	MODULE = "MODULE",
 
     IF = "IF",
     ELSE = "ELSE",
@@ -169,6 +175,21 @@ local matches = {
         str = "List",
         type = tokens.TYPE_LIST
     }, {
+        str = "import",
+        type = tokens.IMPORT
+    },  {
+        str = "public",
+        type = tokens.PUBLIC
+    },  {
+        str = "private",
+        type = tokens.PRIVATE
+    },  {
+        str = "extern",
+        type = tokens.EXTERN
+    },  {
+        str = "module",
+        type = tokens.MODULE
+    },{
         str = "function",
         type = tokens.FUNCTION
     }, {

@@ -2,6 +2,8 @@ local inspect = require("C_inspect")
 
 local cnano = require("cnano")
 
+local NUMBER_OF_RANDOM_CHARS = 16
+
 local color8 = cnano.color8
 
 local KINDS = cnano.ASTkinds
@@ -54,7 +56,12 @@ function _M.newParser()
 
     self.buffer = {
         kind = KINDS.PROGRAM,
-        body = {}
+        body = {},
+        module = {
+            name = nil,
+            public = {},
+            requirements = {}
+        }
     }
 
     self.scopes = {self.buffer.body}
@@ -238,14 +245,38 @@ function parser:getReturnType()
     return self._return_type
 end
 
+local function randomChars(n)
+	local t = {}
+	for i = 1, n do
+		t[#t + 1] = string.char(math.random(0, 1) == 1 and math.random(65, 90) or math.random(97, 122))
+	end
+	return table.concat(t)
+end
+
+function parser:mangleName(name)
+	return randomChars(NUMBER_OF_RANDOM_CHARS) .. "_" .. name .. "_" .. randomChars(NUMBER_OF_RANDOM_CHARS)
+end
+
 function parser:defineFunc(fn)
     self._funcs = self._funcs or {}
-    self._funcs[fn.name] = fn
+	self._mfuncs = self._mfuncs or {}
+	local newName = self:mangleName(fn.name)
+	if self._mfuncs[fn.name] then
+		self:error("Function " .. fn.name .. " already declared")
+		return
+	end
+	if fn.name == "main" then
+		newName = "main"
+	end
+	self._mfuncs[fn.name] = newName
+	fn.name = newName
+    self._funcs[newName] = fn
 end
 
 function parser:getFunc(name)
-    self._funcs = self._funcs or {}
-    return self._funcs[name]
+    self._mfuncs = self._mfuncs or {}
+	self._funcs = self._funcs or {}
+    return self._funcs[(self._mfuncs[name] or "")]
 end
 
 function parser:getLocalScope()
@@ -375,9 +406,9 @@ function parser:finished()
     return self.eof_checked or #self.errors > 0
 end
 
-function parser:parseCallArguments(fn)
+function parser:parseCallArguments(fn, extern)
     local args = {}
-    local expected = #fn.args
+    local expected = #((fn or {}).args or {})
     local index = 1
 
     while not self:expect(TOKENS.CLOSED_PARENTHESES) do
@@ -392,18 +423,21 @@ function parser:parseCallArguments(fn)
         if not actualType then
             self:error("Failed to evaluate argument type")
         else
-            local param = fn.args[index]
+            if not extern then
+                local param = fn.args[index]
 
-            if not param then
-                self:error("Expected " .. expected .. " arguments but received " .. index .. " or more")
-            elseif not self:compareTypes(param.type, actualType) then
-                self:error("Expected " .. param.type.type .. " received " .. actualType.type .. " on function " ..
-                               fn.name)
-            elseif actualType.type == KINDS.VAR_LIST_TYPE and expression.kind == KINDS.LITERAL_LIST then
-                self:checkInitializerType(param.type, expression)
+                if not param then
+                    self:error("Expected " .. expected .. " arguments but received " .. index .. " or more")
+                elseif not self:compareTypes(param.type, actualType) then
+                    self:error("Expected " .. param.type.type .. " received " .. actualType.type .. " on function " ..
+                                   fn.name)
+                elseif actualType.type == KINDS.VAR_LIST_TYPE and expression.kind == KINDS.LITERAL_LIST then
+                    self:checkInitializerType(param.type, expression)
+                end
             end
 
             args[#args + 1] = {
+                extern = extern ~= nil,
                 kind = KINDS.ARG_CALL,
                 expression = expression,
                 type = actualType.type,
@@ -430,19 +464,22 @@ function parser:parseCallArguments(fn)
     return args
 end
 
-function parser:parseCall()
+function parser:parseCall(extern)
     local name = self:CEexpect(TOKENS.NAME):getString()
 
-    local fn = self:getFunc(name)
-
-    if not fn then
-        self:error("Attempt to call undefined function '" .. name .. "'")
-        return {}
+    local fn
+    if not extern then
+        fn = self:getFunc(name)
+        if not fn then
+            self:error("Attempt to call undefined function '" .. name .. "'")
+            return {}
+        end
+		name = fn.name
     end
 
     self:CEexpect(TOKENS.OPEN_PARENTHESES)
 
-    local args = self:parseCallArguments(fn)
+    local args = self:parseCallArguments(fn, extern)
 
     return {
         kind = KINDS.FUNCTION_CALL,
@@ -483,6 +520,10 @@ function parser:parsePrimary(canAcceptList)
             kind = KINDS.ERROR,
             value = 0
         }
+    end
+
+    if self:expect(TOKENS.EXTERN) then
+        return self:parseExternCall()
     end
 
     if tok.type == TOKENS.OPEN_PARENTHESES then
@@ -796,6 +837,10 @@ function parser:compareTypes(a, b)
         tb = b.type
     end
 
+    if ta == KINDS.TYPE_EXTERN or tb == KINDS.TYPE_EXTERN then
+        return true -- semantic work
+    end
+
     if ta ~= tb then
         return false
     end
@@ -839,6 +884,9 @@ function parser:getExpressionType(expression)
 
     elseif kind == KINDS.LITERAL_STRING then
         return self:makeType(KINDS.TYPE_STRING)
+
+    elseif kind == KINDS.EXTERN_FUNCTION_CALL then
+        return self:makeType(KINDS.TYPE_EXTERN)
 
     elseif kind == KINDS.LITERAL_BOOL then
         return self:makeType(KINDS.TYPE_BOOL)
@@ -1028,6 +1076,10 @@ function parser:parseVarDef()
         if not tbl.type then
             self:error("Failed to infer variable type")
         end
+		print(inspect(tbl))
+		if tbl.type.type == KINDS.TYPE_EXTERN and not canAcceptList then
+			self:error("Extern calls don't have type on parser")
+		end
     else
         self:checkInitializerType(tbl.type, tbl.expression)
     end
@@ -1087,6 +1139,15 @@ function parser:parseFunctionDef()
         return {}
     end
 
+    local private = true
+
+    if self:expect(TOKENS.PRIVATE) or self:expect(TOKENS.PUBLIC) then
+        if self:expect(TOKENS.PUBLIC) then
+            private = false
+        end
+        self:consume()
+    end
+
     self:consume()
 
     local name = self:CEexpect(TOKENS.NAME):getString()
@@ -1104,6 +1165,7 @@ function parser:parseFunctionDef()
         args = args,
         type = fn_type,
         kind = KINDS.FUNCTION_DECLARATION,
+        private = private,
         body = {
             _from_function = {
                 name = name,
@@ -1115,11 +1177,21 @@ function parser:parseFunctionDef()
     self:defineFunc(tbl)
     self:setReturnType(fn_type)
 
+    if not private then
+        self.buffer.module.public[name] = {
+			mangle_name = tbl.name,
+			name = name,
+			args = tbl.args,
+			type = tbl.type,
+		}
+    end
+
     return tbl
 end
 
 function parser:checkParseFunctionDef()
-    if self:Epeek().type == TOKENS.FUNCTION then
+    local t = self:Epeek().type
+    if t == TOKENS.FUNCTION or t == TOKENS.PUBLIC or t == TOKENS.PRIVATE then
         return true
     end
     return false
@@ -1379,6 +1451,42 @@ function parser:checkParseVarAssignment()
     return self:expect(TOKENS.EQUAL_ASSIGNING, offset)
 end
 
+function parser:checkParseImport()
+    if self:expect(TOKENS.IMPORT) then
+        return true
+    end
+    return false
+end
+
+function parser:parseExternCall()
+    self:consume()
+    self:CEexpect(TOKENS.DOT)
+    local modName = self:CEexpect(TOKENS.NAME):getString()
+    self:CEexpect(TOKENS.DOT)
+    local tbl = {}
+    local call = self:parseCall(true)
+	local mod = self.buffer.module.requirements[modName]
+	if not mod then
+		self:error("Attemp to call a undeclared extern function. Module \"".. modName .. "\" was not imported")
+		return {}
+	end
+	local found = false
+	for i, v in ipairs(mod) do
+		if v == call.name then
+			found = true
+		end
+	end
+	if not found then
+		mod[#mod + 1] = call.name
+	end
+    return {
+        kind = KINDS.EXTERN_FUNCTION_CALL,
+        args = call.args,
+		name = call.name,
+		module = modName,
+    }
+end
+
 function parser:tick()
     self.operations = 0
     local clock = os.clock()
@@ -1392,6 +1500,10 @@ function parser:tick()
 
         if #self.scopes > 1 then
             self:error("Scope was not closed")
+        end
+
+        if not self.buffer.module.name then
+            self:error("Module has no name")
         end
 
         return self.operations, os.clock() - clock
@@ -1475,6 +1587,34 @@ function parser:tick()
         })
 
         goto continue_tick
+    end
+
+    if self:checkParseImport() then
+        self:consume()
+        local module = self:CEexpect(TOKENS.STRING):getString()
+
+        self.buffer.module.requirements[module] = {}
+
+        self:pushBack({
+            kind = KINDS.IMPORT,
+            module = module
+        })
+    end
+
+    if self:expect(TOKENS.EXTERN) then
+        self:pushBack(self:parseExternCall())
+    end
+
+    if self:expect(TOKENS.MODULE) then
+        self:consume()
+        local modName = self:CEexpect(TOKENS.STRING):getString()
+        if self.buffer.module.name then
+            self:warn("Module has two name definitions")
+            if self.buffer.module.name ~= modName then
+                self:warn("The module name has been overwritten.")
+            end
+        end
+        self.buffer.module.name = modName
     end
 
     if self:expect(TOKENS.SEMICOLON) then

@@ -1,0 +1,25 @@
+module "math";
+
+public function min_float(a: float, b: float): float{
+	if(a < b){
+		return a;
+	}
+	if (b < a){
+		return b;
+	}
+	return a;
+}
+
+public function min_int(a: int, b: int): int{
+	if(a < b){
+		return a;
+	}
+	if (b < a){
+		return b;
+	}
+	return a;
+}
+
+public function PI(): float{
+	return 3.141592653589;
+}
