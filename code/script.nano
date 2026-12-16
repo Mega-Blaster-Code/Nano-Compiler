@@ -1,11 +1,15 @@
 function calculate(a: int, b: float, c: bool): int {
-    return a;
+	if (a == 2){
+		return a;
+	}
+	if (b > 1.0){
+		return b:int:;
+	}
+	if (c){
+		return b:int:;
+	}
+	if(true){
+		return (a + b):int:;
+	}
+	return 0;
 }
-
-var x = 10;
-x = x + 1;
-
-//calculate(10, 20.5, true);  // OK
-//calculate(10, false, true); // ERROR
-//calculate(10, 20.5);       // ERROR
-//calculate(10, 20.5, true, 4); // ERROR

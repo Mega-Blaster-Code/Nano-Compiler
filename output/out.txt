@@ -1,37 +1,20 @@
-Warning!
-Warning!
 {
   body = { {
-      args = { <1>{
-          _was_used = {
-            column = 52,
-            line = 1,
-            used = true
-          },
+      args = { {
           kind = "ARG_DEF",
           name = "a",
           type = {
             node = {},
             type = "TYPE_INT"
           }
-        }, <2>{
-          _was_used = {
-            column = 52,
-            line = 1,
-            used = false
-          },
+        }, {
           kind = "ARG_DEF",
           name = "b",
           type = {
             node = {},
             type = "TYPE_FLOAT"
           }
-        }, <3>{
-          _was_used = {
-            column = 52,
-            line = 1,
-            used = false
-          },
+        }, {
           kind = "ARG_DEF",
           name = "c",
           type = {
@@ -40,66 +23,115 @@ Warning!
           }
         } },
       body = { {
+          body = { {
+              expression = {
+                kind = "VAR_REF",
+                name = "a"
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "a"
+            },
+            operation = "==",
+            right = {
+              kind = "LITERAL_INT",
+              value = "2"
+            }
+          },
+          kind = "IF"
+        }, {
+          body = { {
+              expression = {
+                kind = "CAST",
+                target = {
+                  node = {},
+                  type = "TYPE_INT"
+                },
+                value = {
+                  kind = "VAR_REF",
+                  name = "b"
+                }
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "b"
+            },
+            operation = ">",
+            right = {
+              kind = "LITERAL_FLOAT",
+              value = "1.0"
+            }
+          },
+          kind = "IF"
+        }, {
+          body = { {
+              expression = {
+                kind = "CAST",
+                target = {
+                  node = {},
+                  type = "TYPE_INT"
+                },
+                value = {
+                  kind = "VAR_REF",
+                  name = "b"
+                }
+              },
+              kind = "RETURN"
+            } },
           expression = {
             kind = "VAR_REF",
-            name = "a"
+            name = "c"
+          },
+          kind = "IF"
+        }, {
+          body = { {
+              expression = {
+                kind = "CAST",
+                target = {
+                  node = {},
+                  type = "TYPE_INT"
+                },
+                value = {
+                  kind = "BINARY_EXPRESSION",
+                  left = {
+                    kind = "VAR_REF",
+                    name = "a"
+                  },
+                  operation = "+",
+                  right = {
+                    kind = "VAR_REF",
+                    name = "b"
+                  }
+                }
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "LITERAL_BOOL",
+            value = "true"
+          },
+          kind = "IF"
+        }, {
+          expression = {
+            kind = "LITERAL_INT",
+            value = "0"
           },
           kind = "RETURN"
-        },
-        _from_function = {
-          name = "calculate",
-          type = <4>{
-            node = {},
-            type = "TYPE_INT"
-          }
-        },
-        _vars = {
-          a = <table 1>,
-          b = <table 2>,
-          c = <table 3>
-        }
-      },
+        } },
       kind = "FUNCTION_DECLARATION",
       name = "calculate",
-      type = <table 4>
-    }, <5>{
-      _was_used = {
-        column = 9,
-        line = 5,
-        used = true
-      },
-      expression = {
-        kind = "LITERAL_INT",
-        value = "10"
-      },
-      kind = "VAR_DECLARATION",
-      name = "x",
       type = {
         node = {},
         type = "TYPE_INT"
       }
-    }, {
-      expression = {
-        kind = "BINARY_EXPRESSION",
-        left = {
-          kind = "VAR_REF",
-          name = "x"
-        },
-        operation = "+",
-        right = {
-          kind = "LITERAL_INT",
-          value = "1"
-        }
-      },
-      kind = "VAR_ASSIGNMENT",
-      target = {
-        kind = "VAR_REF",
-        name = "x"
-      }
-    },
-    _vars = {
-      x = <table 5>
-    }
-  },
+    } },
   kind = "PROGRAM"
 }

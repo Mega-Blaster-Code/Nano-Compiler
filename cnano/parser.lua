@@ -272,6 +272,15 @@ function parser:closeScope()
         end
     end
 
+    local localScope = self:getLocalScope()
+    if localScope._from_function then
+        local last = localScope[#localScope]
+        if not last or last.kind ~= KINDS.RETURN then
+            self:error("Expected a return at the end of function")
+            return {}
+        end
+    end
+
     return table.remove(self.scopes)
 end
 
@@ -569,11 +578,24 @@ function parser:parseCast(canAcceptList)
 
     while self:expect(TOKENS.COLON) do
         self:consume()
-        local info = self:parseType()
+
+        local c = self:getExpressionType(left)
+        local t = self:parseType()
+
         self:CEexpect(TOKENS.COLON)
+
+        local numeric = {
+            [KINDS.TYPE_INT] = true,
+            [KINDS.TYPE_FLOAT] = true
+        }
+
+        if not c or not numeric[c.type] or not numeric[t.type] then
+            self:error("Can't cast from " .. c.type .. " to " .. t.type)
+        end
+
         left = {
             kind = KINDS.CAST,
-            target = info,
+            target = t,
             value = left
         }
     end
@@ -1507,8 +1529,24 @@ function parser:getWarns()
     return self.warns
 end
 
+local function cleanTree(tree)
+    if type(tree) ~= "table" then
+        return tree
+    end
+
+    local f = {}
+
+    for k, v in pairs(tree) do
+        if type(k) ~= "string" or k:sub(1, 1) ~= "_" then
+            f[k] = cleanTree(v)
+        end
+    end
+
+    return f
+end
+
 function parser:getTree()
-    return self.buffer
+    return cleanTree(self.buffer)
 end
 
 return _M
