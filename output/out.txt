@@ -1,130 +1,55 @@
-Warning!
-Warning!
-Warning!
 {
-  body = { {
-      args = { {
-          kind = "ARG_DEF",
-          name = "f",
-          type = {
-            node = {},
-            type = "TYPE_FLOAT"
-          }
-        } },
-      body = { {
-          expression = {
-            kind = "LITERAL_INT",
-            value = "0"
-          },
-          kind = "RETURN"
-        } },
-      kind = "FUNCTION_DECLARATION",
-      name = "aVCkXpFitlifSFwR_print_float_LJguffJToRiuAkpW",
-      private = false,
-      type = {
-        node = {},
-        type = "TYPE_INT"
-      }
-    }, {
-      args = { {
-          kind = "ARG_DEF",
-          name = "f",
-          type = {
-            node = {},
-            type = "TYPE_INT"
-          }
-        } },
-      body = { {
-          expression = {
-            kind = "LITERAL_INT",
-            value = "0"
-          },
-          kind = "RETURN"
-        } },
-      kind = "FUNCTION_DECLARATION",
-      name = "IDsUuQPkSIkFGaoM_print_int_XxStbwuqvGnjmgtJ",
-      private = false,
-      type = {
-        node = {},
-        type = "TYPE_INT"
-      }
-    }, {
-      args = { {
-          kind = "ARG_DEF",
-          name = "f",
-          type = {
-            node = {},
-            type = "TYPE_STRING"
-          }
-        } },
-      body = { {
-          expression = {
-            kind = "LITERAL_INT",
-            value = "0"
-          },
-          kind = "RETURN"
-        } },
-      kind = "FUNCTION_DECLARATION",
-      name = "KlNWmQuQojRCjPIb_print_string_tJGReEpxTJZNZKQO",
-      private = false,
-      type = {
-        node = {},
-        type = "TYPE_INT"
-      }
-    } },
-  kind = "PROGRAM",
-  module = {
-    name = "io",
-    public = {
-      print_float = {
-        args = { {
-            kind = "ARG_DEF",
-            name = "f",
-            type = {
-              node = {},
-              type = "TYPE_FLOAT"
-            }
-          } },
-        mangle_name = "aVCkXpFitlifSFwR_print_float_LJguffJToRiuAkpW",
-        name = "print_float",
-        type = {
-          node = {},
-          type = "TYPE_INT"
-        }
-      },
-      print_int = {
-        args = { {
-            kind = "ARG_DEF",
-            name = "f",
-            type = {
-              node = {},
-              type = "TYPE_INT"
-            }
-          } },
-        mangle_name = "IDsUuQPkSIkFGaoM_print_int_XxStbwuqvGnjmgtJ",
-        name = "print_int",
-        type = {
-          node = {},
-          type = "TYPE_INT"
-        }
-      },
-      print_string = {
-        args = { {
-            kind = "ARG_DEF",
-            name = "f",
-            type = {
-              node = {},
-              type = "TYPE_STRING"
-            }
-          } },
-        mangle_name = "KlNWmQuQojRCjPIb_print_string_tJGReEpxTJZNZKQO",
-        name = "print_string",
-        type = {
-          node = {},
-          type = "TYPE_INT"
-        }
-      }
-    },
-    requirements = {}
+  expression = {
+    kind = "LITERAL_FLOAT",
+    value = "10.0"
+  },
+  kind = "VAR_DECLARATION",
+  name = "x",
+  type = {
+    node = {},
+    type = "TYPE_FLOAT"
   }
+}
+{
+  expression = {
+    kind = "LITERAL_INT",
+    value = "0"
+  },
+  kind = "VAR_DECLARATION",
+  name = "i",
+  type = {
+    node = {},
+    type = "TYPE_INT"
+  }
+}
+{
+  base = {
+    kind = "VAR_REF",
+    name = "arr"
+  },
+  kind = "ARRAY_INDEX",
+  ops = { {
+      index = {
+        kind = "BINARY_EXPRESSION",
+        left = {
+          kind = "VAR_REF",
+          name = "y"
+        },
+        operation = "+",
+        right = {
+          kind = "LITERAL_INT",
+          value = "2"
+        }
+      }
+    }, {
+      index = {
+        kind = "LITERAL_INT",
+        value = "2"
+      }
+    }, {
+      index = {
+        kind = "LITERAL_INT",
+        value = "1"
+      }
+    } }
 }

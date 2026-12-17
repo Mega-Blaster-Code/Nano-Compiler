@@ -20,6 +20,7 @@ end
 
 local lexer = require(path .. ".lexer")
 local parser = require(path .. ".parser")
+local semantic = require(path .. ".semantic")
 
 local compiler = {}
 compiler.__index = compiler
@@ -31,6 +32,7 @@ function _M.newCompiler()
 
     self.lexer = nil
     self.parser = nil
+    self.semantic = nil
 
     self.file_path = ""
     self.content = ""
@@ -39,7 +41,7 @@ function _M.newCompiler()
     self.tree = {}
 
     self.errors = {}
-	self.warns = {}
+    self.warns = {}
 
     return self
 end
@@ -83,7 +85,7 @@ function compiler:getErrors()
 end
 
 function compiler:getWarns()
-	return self.warns
+    return self.warns
 end
 
 function compiler:fail(errors)
@@ -179,16 +181,44 @@ function compiler:tickParser()
 
     if p:finished() then
         self.tree = p:getTree()
-        self.stage = "DONE"
-		for i, v in ipairs(self.parser:getWarns()) do
-			print("Warning!")
-			self.warns[#self.warns + 1] = v
-		end
+        self.stage = "SEMANTIC"
+        for i, v in ipairs(self.parser:getWarns()) do
+            print("Warning!")
+            self.warns[#self.warns + 1] = v
+        end
+
+        self.semantic = semantic.newSemantic()
+        self.semantic:set(self.tree, self.file_path)
         return 0, 0
     end
 
     local before = p.pointer
     local op, time = self:step(p)
+
+    return op, time
+end
+
+function compiler:tickSemantic()
+    local s = self.semantic
+
+    if not s then
+        return 0, 0
+    end
+
+    if s:finished() then
+        self.stage = "DONE"
+        for i, v in ipairs(self.semantic:getWarns()) do
+            print("Warning!")
+            self.warns[#self.warns + 1] = v
+        end
+        if self.semantic:getFailed() then
+            self:fail(self.semantic:getErrors())
+        end
+
+        return 0, 0
+    end
+
+    local op, time = s:analyze(self.tree)
 
     return op, time
 end
@@ -200,6 +230,10 @@ function compiler:tick()
 
     if self.stage == "PARSER" then
         return self:tickParser()
+    end
+
+    if self.stage == "SEMANTIC" then
+        return self:tickSemantic()
     end
 
     return 0, 0

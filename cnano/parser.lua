@@ -134,6 +134,7 @@ local function buildMessage(self, msg, level, line, column)
     local teal = color8.sfcolor(0, 128, 128)
     local red = color8.sfcolor(255, 0, 0)
     local reset = color8.sreset()
+    local yellow = color8.sfcolor(255, 128, 0)
 
     local textParts, markParts = {}, {}
     local errToken
@@ -153,7 +154,8 @@ local function buildMessage(self, msg, level, line, column)
 
             local text = buf:gsub("%c", " ")
             textParts[#textParts + 1] = reset .. text
-            markParts[#markParts + 1] = (isError and red or teal) .. string.rep(isError and "^" or "-", #buf)
+            markParts[#markParts + 1] = (isError and (level == "ERROR" and red or yellow) or teal) ..
+                                            string.rep(isError and "^" or "-", #buf)
         end
     end
 
@@ -164,7 +166,7 @@ local function buildMessage(self, msg, level, line, column)
 
     local color = color8.sfcolor(255, 0, 0)
     if level == "WARNING" then
-        color = color8.sfcolor(255, 128, 0)
+        color = yellow
     elseif level == "ERROR" then
         color = color8.sfcolor(255, 0, 0)
     else
@@ -246,36 +248,36 @@ function parser:getReturnType()
 end
 
 local function randomChars(n)
-	local t = {}
-	for i = 1, n do
-		t[#t + 1] = string.char(math.random(0, 1) == 1 and math.random(65, 90) or math.random(97, 122))
-	end
-	return table.concat(t)
+    local t = {}
+    for i = 1, n do
+        t[#t + 1] = string.char(math.random(0, 1) == 1 and math.random(65, 90) or math.random(97, 122))
+    end
+    return table.concat(t)
 end
 
 function parser:mangleName(name)
-	return randomChars(NUMBER_OF_RANDOM_CHARS) .. "_" .. name .. "_" .. randomChars(NUMBER_OF_RANDOM_CHARS)
+    return randomChars(NUMBER_OF_RANDOM_CHARS) .. "_" .. name .. "_" .. randomChars(NUMBER_OF_RANDOM_CHARS)
 end
 
 function parser:defineFunc(fn)
     self._funcs = self._funcs or {}
-	self._mfuncs = self._mfuncs or {}
-	local newName = self:mangleName(fn.name)
-	if self._mfuncs[fn.name] then
-		self:error("Function " .. fn.name .. " already declared")
-		return
-	end
-	if fn.name == "main" then
-		newName = "main"
-	end
-	self._mfuncs[fn.name] = newName
-	fn.name = newName
+    self._mfuncs = self._mfuncs or {}
+    local newName = self:mangleName(fn.name)
+    if self._mfuncs[fn.name] then
+        self:error("Function " .. fn.name .. " already declared")
+        return
+    end
+    if fn.name == "main" then
+        newName = "main"
+    end
+    self._mfuncs[fn.name] = newName
+    fn.name = newName
     self._funcs[newName] = fn
 end
 
 function parser:getFunc(name)
     self._mfuncs = self._mfuncs or {}
-	self._funcs = self._funcs or {}
+    self._funcs = self._funcs or {}
     return self._funcs[(self._mfuncs[name] or "")]
 end
 
@@ -474,7 +476,7 @@ function parser:parseCall(extern)
             self:error("Attempt to call undefined function '" .. name .. "'")
             return {}
         end
-		name = fn.name
+        name = fn.name
     end
 
     self:CEexpect(TOKENS.OPEN_PARENTHESES)
@@ -614,61 +616,57 @@ function parser:parsePrimary(canAcceptList)
     self:error(string.format("Invalid primary expression ['%s'] ['%s']", tok.type, tok:getString()))
 end
 
-function parser:parseCast(canAcceptList)
-    local left = self:parsePrimary(canAcceptList)
+function parser:parseCast(value)
+    self:consume() -- opening ':'
 
-    while self:expect(TOKENS.COLON) do
-        self:consume()
+    local source = self:getExpressionType(value)
+    local target = self:parseType()
 
-        local c = self:getExpressionType(left)
-        local t = self:parseType()
+    self:CEexpect(TOKENS.COLON) -- closing ':'
 
-        self:CEexpect(TOKENS.COLON)
+    local numeric = {
+        [KINDS.TYPE_INT] = true,
+        [KINDS.TYPE_FLOAT] = true
+    }
 
-        local numeric = {
-            [KINDS.TYPE_INT] = true,
-            [KINDS.TYPE_FLOAT] = true
-        }
-
-        if not c or not numeric[c.type] or not numeric[t.type] then
-            self:error("Can't cast from " .. c.type .. " to " .. t.type)
-        end
-
-        left = {
-            kind = KINDS.CAST,
-            target = t,
-            value = left
-        }
+    if not source or not numeric[source.type] or not numeric[target.type] then
+        self:error("Can't cast from " .. tostring(source and source.type) .. " to " .. tostring(target.type))
     end
 
-    return left
+    return {
+        kind = KINDS.CAST,
+        target = target,
+        value = value
+    }
 end
 
 function parser:parsePostfix(canAcceptList)
-    local base = self:parseCast(canAcceptList)
-    local ops = {}
+    local expr = self:parsePrimary(canAcceptList)
 
-    while self:expect(TOKENS.OPEN_BRACKETS) do
-        self:consume()
+    while true do
+        if self:expect(TOKENS.OPEN_BRACKETS) then
+            self:consume()
 
-        local index = self:parseExpression(false)
-        self:CEexpect(TOKENS.CLOSED_BRACKETS)
+            local index = self:parseExpression(false)
+            self:CEexpect(TOKENS.CLOSED_BRACKETS)
 
-        ops[#ops + 1] = {
-            kind = KINDS.INDEX_FIELD_ACCESS,
-            index = index
-        }
+            if expr.kind ~= KINDS.ARRAY_INDEX then
+                expr = {
+                    kind = KINDS.ARRAY_INDEX,
+                    base = expr,
+                    ops = {}
+                }
+            end
+
+            expr.ops[#expr.ops + 1] = {
+                index = index
+            }
+        elseif self:expect(TOKENS.COLON) then
+            expr = self:parseCast(expr)
+        else
+            return expr
+        end
     end
-
-    if #ops > 0 then
-        return {
-            kind = KINDS.VAR_REF_FIELDS,
-            base = base,
-            ops = ops
-        }
-    end
-
-    return base
 end
 
 function parser:parseUnary(canAcceptList)
@@ -865,6 +863,41 @@ function parser:compareTypes(a, b)
     return true
 end
 
+function parser:getArrayIndexType(expression)
+    local _type = self:getExpressionType(expression.base)
+
+    if not _type then
+        return nil
+    end
+
+    for _, op in ipairs(expression.ops) do
+        local indexType = self:getExpressionType(op.index)
+
+        if not indexType or indexType.type ~= KINDS.TYPE_INT then
+            self:error("List index must be INT")
+            return nil
+        end
+
+        if _type.type ~= KINDS.VAR_LIST_TYPE then
+            self:error("Indexing a non-list value")
+            return nil
+        end
+
+        local index = self:getConstantInteger(op.index)
+
+        if index ~= nil then
+            if index < 0 or (_type.maxSize and index >= _type.maxSize) then
+                self:error("List index out of bounds")
+                return nil
+            end
+        end
+
+        _type = _type.node
+    end
+
+    return _type
+end
+
 function parser:getExpressionType(expression)
     if not expression then
         self:error("Expected expression")
@@ -893,6 +926,9 @@ function parser:getExpressionType(expression)
 
     elseif kind == KINDS.CAST then
         return expression.target
+
+    elseif kind == KINDS.ARRAY_INDEX then
+        return self:getArrayIndexType(expression)
 
     elseif kind == KINDS.LITERAL_LIST then
         local elementType
@@ -944,6 +980,7 @@ function parser:getExpressionType(expression)
 
         if not left or not right then
             self:error("Unable to determine expression types")
+            return nil
         end
 
         local leftType = left.type or left
@@ -957,6 +994,7 @@ function parser:getExpressionType(expression)
         if op == "and" or op == "or" then
             if leftType ~= KINDS.TYPE_BOOL or rightType ~= KINDS.TYPE_BOOL then
                 self:error("Operator '" .. op .. "' requires BOOL operands")
+                return nil
             end
 
             return self:makeType(KINDS.TYPE_BOOL)
@@ -964,23 +1002,23 @@ function parser:getExpressionType(expression)
         elseif op == "==" or op == "!=" then
             if not self:compareTypes(left, right) then
                 self:error("Cannot compare incompatible types")
+                return nil
             end
 
             return self:makeType(KINDS.TYPE_BOOL)
 
         elseif op == "<" or op == ">" or op == "<=" or op == ">=" then
             if not self:compareTypes(left, right) or not numeric[leftType] then
-                self:error(
-                    "Operator '" .. op .. "' requires compatible numeric operands " .. tostring(left.type.type) .. "  " ..
-                        tostring(right.type))
+                self:error("Operator '" .. op .. "' requires compatible numeric operands")
+                return nil
             end
 
             return self:makeType(KINDS.TYPE_BOOL)
 
         elseif op == "+" or op == "-" or op == "*" or op == "/" or op == "%" then
             if not numeric[leftType] or not numeric[rightType] then
-                self:error("Operator '" .. op .. "' requires numeric operands" .. tostring(leftType) .. "  " ..
-                               tostring(rightType))
+                self:error("Operator '" .. op .. "' requires numeric operands")
+                return nil
             end
 
             if leftType == KINDS.TYPE_FLOAT or rightType == KINDS.TYPE_FLOAT or op == "/" then
@@ -991,6 +1029,7 @@ function parser:getExpressionType(expression)
         end
 
         self:error("Unknown binary operator '" .. tostring(op) .. "'")
+        return nil
 
     elseif kind == KINDS.VAR_REF then
         local var = self:getVar(expression.name)
@@ -1076,10 +1115,10 @@ function parser:parseVarDef()
         if not tbl.type then
             self:error("Failed to infer variable type")
         end
-		print(inspect(tbl))
-		if tbl.type.type == KINDS.TYPE_EXTERN and not canAcceptList then
-			self:error("Extern calls don't have type on parser")
-		end
+        print(inspect(tbl))
+        if tbl.type.type == KINDS.TYPE_EXTERN and not canAcceptList then
+            self:error("Extern calls don't have type on parser")
+        end
     else
         self:checkInitializerType(tbl.type, tbl.expression)
     end
@@ -1179,11 +1218,11 @@ function parser:parseFunctionDef()
 
     if not private then
         self.buffer.module.public[name] = {
-			mangle_name = tbl.name,
-			name = name,
-			args = tbl.args,
-			type = tbl.type,
-		}
+            mangle_name = tbl.name,
+            name = name,
+            args = tbl.args,
+            type = tbl.type
+        }
     end
 
     return tbl
@@ -1465,25 +1504,25 @@ function parser:parseExternCall()
     self:CEexpect(TOKENS.DOT)
     local tbl = {}
     local call = self:parseCall(true)
-	local mod = self.buffer.module.requirements[modName]
-	if not mod then
-		self:error("Attemp to call a undeclared extern function. Module \"".. modName .. "\" was not imported")
-		return {}
-	end
-	local found = false
-	for i, v in ipairs(mod) do
-		if v == call.name then
-			found = true
-		end
-	end
-	if not found then
-		mod[#mod + 1] = call.name
-	end
+    local mod = self.buffer.module.requirements[modName]
+    if not mod then
+        self:error("Attemp to call a undeclared extern function. Module \"" .. modName .. "\" was not imported")
+        return {}
+    end
+    local found = false
+    for i, v in ipairs(mod) do
+        if v == call.name then
+            found = true
+        end
+    end
+    if not found then
+        mod[#mod + 1] = call.name
+    end
     return {
         kind = KINDS.EXTERN_FUNCTION_CALL,
         args = call.args,
-		name = call.name,
-		module = modName,
+        name = call.name,
+        module = modName
     }
 end
 

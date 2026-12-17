@@ -21,7 +21,7 @@ if compiler:getFailed() then
         io.stderr:write("\n")
     end
 else
-    print(inspect(compiler:getParserResult()))
+    --print(inspect(compiler:getParserResult()))
 end
 
 for k, v in ipairs(compiler:getWarns()) do

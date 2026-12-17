@@ -2,7 +2,7 @@ lua = C:/lua/lua.exe
 
 cnano = ./main.lua
 
-script = ./code/io.nano
+script = ./code/simple.nano
 
 output = ./output/out.txt
 
