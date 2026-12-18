@@ -1,55 +1,526 @@
+Warning!
+Warning!
+Warning!
+Warning!
+Warning!
+Warning!
 {
-  expression = {
-    kind = "LITERAL_FLOAT",
-    value = "10.0"
-  },
-  kind = "VAR_DECLARATION",
-  name = "x",
-  type = {
-    node = {},
-    type = "TYPE_FLOAT"
-  }
-}
-{
-  expression = {
-    kind = "LITERAL_INT",
-    value = "0"
-  },
-  kind = "VAR_DECLARATION",
-  name = "i",
-  type = {
-    node = {},
-    type = "TYPE_INT"
-  }
-}
-{
-  base = {
-    kind = "VAR_REF",
-    name = "arr"
-  },
-  kind = "ARRAY_INDEX",
-  ops = { {
-      index = {
-        kind = "BINARY_EXPRESSION",
-        left = {
-          kind = "VAR_REF",
-          name = "y"
-        },
-        operation = "+",
-        right = {
-          kind = "LITERAL_INT",
-          value = "2"
+  body = { {
+      args = { {
+          id = 2191087419,
+          kind = "ARG_DEF",
+          name = "x",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        } },
+      body = { {
+          expression = {
+            kind = "CAST",
+            target = {
+              node = {},
+              type = "TYPE_INT"
+            },
+            value = {
+              kind = "VAR_REF",
+              name = "x"
+            }
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "ldQPskClPMDQkAmq_do_something_UGyLPezEjPzAZoIt",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    }, {
+      args = { {
+          id = 3214539204,
+          kind = "ARG_DEF",
+          name = "a",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, {
+          id = 4148088487,
+          kind = "ARG_DEF",
+          name = "b",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        } },
+      body = { {
+          body = { {
+              expression = {
+                kind = "VAR_REF",
+                name = "a"
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "a"
+            },
+            operation = "<",
+            right = {
+              kind = "VAR_REF",
+              name = "b"
+            }
+          },
+          kind = "IF"
+        }, {
+          body = { {
+              expression = {
+                kind = "VAR_REF",
+                name = "b"
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "b"
+            },
+            operation = "<",
+            right = {
+              kind = "VAR_REF",
+              name = "a"
+            }
+          },
+          kind = "IF"
+        }, {
+          expression = {
+            kind = "VAR_REF",
+            name = "a"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "LCrierDyzyqMqvMv_min_float_QgktSCDFaSToRPpn",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_FLOAT"
+      }
+    }, {
+      args = { {
+          id = 1310819919,
+          kind = "ARG_DEF",
+          name = "a",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        }, {
+          id = 3706605290,
+          kind = "ARG_DEF",
+          name = "b",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        } },
+      body = { {
+          body = { {
+              expression = {
+                kind = "VAR_REF",
+                name = "a"
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "a"
+            },
+            operation = "<",
+            right = {
+              kind = "VAR_REF",
+              name = "b"
+            }
+          },
+          kind = "IF"
+        }, {
+          body = { {
+              expression = {
+                kind = "VAR_REF",
+                name = "b"
+              },
+              kind = "RETURN"
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              kind = "VAR_REF",
+              name = "b"
+            },
+            operation = "<",
+            right = {
+              kind = "VAR_REF",
+              name = "a"
+            }
+          },
+          kind = "IF"
+        }, {
+          expression = {
+            kind = "VAR_REF",
+            name = "a"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "GFjqKgyYesQVLHAQ_min_int_KWQNgrmcaBPTIPNp",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    }, {
+      args = { {
+          id = 3883792796,
+          kind = "ARG_DEF",
+          name = "a",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        } },
+      body = { {
+          expression = {
+            kind = "CAST",
+            target = {
+              node = {},
+              type = "TYPE_FLOAT"
+            },
+            value = {
+              kind = "CAST",
+              target = {
+                node = {},
+                type = "TYPE_INT"
+              },
+              value = {
+                kind = "VAR_REF",
+                name = "a"
+              }
+            }
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "hfPNhCtWrILfOQvk_floor_LwdyXYtJtZzMkHfY",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_FLOAT"
+      }
+    }, {
+      args = {},
+      body = { {
+          args = { {
+              expression = {
+                kind = "LITERAL_INT",
+                value = "0"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = {
+                node = {},
+                type = "TYPE_INT"
+              },
+              type = "TYPE_INT"
+            } },
+          kind = "FUNCTION_CALL",
+          name = "ldQPskClPMDQkAmq_do_something_UGyLPezEjPzAZoIt",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        }, {
+          expression = {
+            kind = "LITERAL_FLOAT",
+            value = "3.141592653589"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "WSJUYyjmPRhbjfYE_PI_ROchXRhAbFCfOPgq",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_FLOAT"
+      }
+    }, {
+      args = { {
+          id = 2341902155,
+          kind = "ARG_DEF",
+          name = "f",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        } },
+      body = { {
+          expression = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "xHfuibGqKciziLrn_print_float_PMkzijSuDCtmzppc",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    }, {
+      args = { {
+          id = 4051570178,
+          kind = "ARG_DEF",
+          name = "f",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        } },
+      body = { {
+          expression = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "TdIrOCFOQrOubrge_print_int_cTCiSWGnraZPwkpN",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    }, {
+      args = { {
+          id = 304843716,
+          kind = "ARG_DEF",
+          name = "f",
+          type = {
+            node = {},
+            type = "TYPE_STRING"
+          }
+        } },
+      body = { {
+          expression = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "jvdVeyBspIJkUHBY_print_string_HJVJsUzcpkiMsaLr",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    }, {
+      args = { {
+          id = 1141050544,
+          kind = "ARG_DEF",
+          name = "a",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        }, {
+          id = 1719106236,
+          kind = "ARG_DEF",
+          name = "b",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, {
+          id = 4263160137,
+          kind = "ARG_DEF",
+          name = "c",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        } },
+      body = { {
+          expression = {
+            args = { {
+                expression = {
+                  kind = "CAST",
+                  target = {
+                    node = {},
+                    type = "TYPE_FLOAT"
+                  },
+                  value = {
+                    kind = "VAR_REF",
+                    name = "a"
+                  }
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <1>{
+                  node = {},
+                  type = "TYPE_FLOAT"
+                },
+                type = "TYPE_FLOAT"
+              }, {
+                expression = {
+                  kind = "VAR_REF",
+                  name = "b"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <2>{
+                  node = {},
+                  type = "TYPE_FLOAT"
+                },
+                type = "TYPE_FLOAT"
+              } },
+            kind = "FUNCTION_CALL",
+            name = "LCrierDyzyqMqvMv_min_float_QgktSCDFaSToRPpn",
+            type = <3>{
+              node = {},
+              type = "TYPE_FLOAT"
+            }
+          },
+          id = 2399662706,
+          kind = "VAR_DECLARATION",
+          name = "tempA",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, {
+          expression = {
+            args = { {
+                expression = {
+                  kind = "VAR_REF",
+                  name = "c"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <table 1>,
+                type = "TYPE_FLOAT"
+              }, {
+                expression = {
+                  kind = "VAR_REF",
+                  name = "tempA"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <table 2>,
+                type = "TYPE_FLOAT"
+              } },
+            kind = "FUNCTION_CALL",
+            name = "LCrierDyzyqMqvMv_min_float_QgktSCDFaSToRPpn",
+            type = <table 3>
+          },
+          id = 3588179341,
+          kind = "VAR_DECLARATION",
+          name = "tempB",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, {
+          expression = {
+            kind = "VAR_REF",
+            name = "tempB"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "zZneTqmvbHdnrzHI_getMin_XOOxMlMldXWCxboC",
+      private = true,
+      type = {
+        node = {},
+        type = "TYPE_FLOAT"
+      }
+    }, {
+      args = {},
+      body = { {
+          expression = {
+            args = {},
+            kind = "FUNCTION_CALL",
+            name = "WSJUYyjmPRhbjfYE_PI_ROchXRhAbFCfOPgq",
+            type = {
+              node = {},
+              type = "TYPE_FLOAT"
+            }
+          },
+          id = 4036140613,
+          kind = "VAR_DECLARATION",
+          name = "PI",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, {
+          args = { {
+              expression = {
+                kind = "VAR_REF",
+                name = "PI"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = {
+                node = {},
+                type = "TYPE_FLOAT"
+              },
+              type = "TYPE_FLOAT"
+            } },
+          kind = "FUNCTION_CALL",
+          name = "xHfuibGqKciziLrn_print_float_PMkzijSuDCtmzppc",
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
+        }, {
+          expression = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "RETURN"
+        } },
+      kind = "FUNCTION_DECLARATION",
+      name = "main",
+      private = false,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    } },
+  kind = "PROGRAM",
+  module = {
+    name = "main",
+    public = {
+      main = {
+        args = {},
+        mangle_name = "main",
+        name = "main",
+        type = {
+          node = {},
+          type = "TYPE_INT"
         }
       }
-    }, {
-      index = {
-        kind = "LITERAL_INT",
-        value = "2"
-      }
-    }, {
-      index = {
-        kind = "LITERAL_INT",
-        value = "1"
-      }
-    } }
+    },
+    requirements = {
+      io = { "print_float" },
+      math = { "min_float", "PI" }
+    }
+  }
 }

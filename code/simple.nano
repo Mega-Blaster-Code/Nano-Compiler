@@ -1,17 +1,5 @@
 module "simple";
 
-var x = 10.0;
-
-var arr: List<List<List<int, 5>, 3>, 3> = [[[1, 2, 3, 4, 5]]]
-
-var y: int = 0;
-
-x = 10 + (-x) + (arr[y + 2])[2][1]:float:;
-if(true){
+public function do_something(x: int): int{
+	return x:int:;
 }
-
-var i = 0;
-while(i < 10){
-	i = i + 1;
-}
-

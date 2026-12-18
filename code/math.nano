@@ -1,5 +1,7 @@
 module "math";
 
+import "simple";
+
 public function min_float(a: float, b: float): float{
 	if(a < b){
 		return a;
@@ -20,6 +22,11 @@ public function min_int(a: int, b: int): int{
 	return a;
 }
 
+public function floor(a: float): float{
+	return (a:int:):float:;
+}
 public function PI(): float{
+
+	extern.simple.do_something(0);
 	return 3.141592653589;
 }

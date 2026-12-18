@@ -1,5 +1,4 @@
 module "main"; // main entry point
-
 import "math";
 import "io";
 
@@ -9,19 +8,10 @@ function getMin(a: int, b: float, c: float): float {
 	return tempB;
 }
 
-function tsst():int{
-	return 0;
-}
-
 public function main(): int{
-	tsst();
-	tsst();
-	tsst();
-	tsst();
-	tsst();
-	tsst();
 	var PI:float = extern.math.PI();
 	extern.io.print_float(PI);
+	
 	return 0;
 }
 

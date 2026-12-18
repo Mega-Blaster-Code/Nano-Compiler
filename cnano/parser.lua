@@ -64,6 +64,8 @@ function _M.newParser()
         }
     }
 
+	self.ids = {}
+
     self.scopes = {self.buffer.body}
 
     self.errors = {}
@@ -73,6 +75,15 @@ function _M.newParser()
     self.eof_checked = false
 
     return self
+end
+
+function parser:newId()
+	while true do
+		local id = math.random(0, 4294967295)
+		if not self.ids[id] then
+			return id
+		end
+	end
 end
 
 function parser:set(tokens, file_path)
@@ -216,10 +227,11 @@ function parser:defineVar(var)
     local ls = self:getLocalScope()
     ls._vars = ls._vars or {}
     ls._vars[var.name] = var
+	var.id = self:newId()
     ls._vars[var.name]._was_used = {
         used = false,
         line = self.line,
-        column = self.column
+        column = self.column,
     }
 end
 
@@ -1631,17 +1643,17 @@ function parser:tick()
     if self:checkParseImport() then
         self:consume()
         local module = self:CEexpect(TOKENS.STRING):getString()
-
         self.buffer.module.requirements[module] = {}
-
         self:pushBack({
             kind = KINDS.IMPORT,
             module = module
         })
+        goto continue_tick
     end
 
     if self:expect(TOKENS.EXTERN) then
         self:pushBack(self:parseExternCall())
+        goto continue_tick
     end
 
     if self:expect(TOKENS.MODULE) then
@@ -1654,6 +1666,7 @@ function parser:tick()
             end
         end
         self.buffer.module.name = modName
+        goto continue_tick
     end
 
     if self:expect(TOKENS.SEMICOLON) then

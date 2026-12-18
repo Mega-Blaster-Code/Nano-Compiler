@@ -20,7 +20,11 @@ end
 
 local lexer = require(path .. ".lexer")
 local parser = require(path .. ".parser")
-local semantic = require(path .. ".semantic")
+local semantic_module = require(path .. ".semantic.module")
+_M.semantic_module = semantic_module
+local semantic = require(path .. ".semantic.basic")
+
+local linker = require(path .. ".linker.rawast")
 
 local compiler = {}
 compiler.__index = compiler
@@ -206,7 +210,7 @@ function compiler:tickSemantic()
     end
 
     if s:finished() then
-        self.stage = "DONE"
+        self.stage = "LINKER"
         for i, v in ipairs(self.semantic:getWarns()) do
             print("Warning!")
             self.warns[#self.warns + 1] = v
@@ -215,12 +219,38 @@ function compiler:tickSemantic()
             self:fail(self.semantic:getErrors())
         end
 
+        self.linker = linker.newLinker()
+        self.linker:set(self.file_path, self.semantic)
+
         return 0, 0
     end
 
-    local op, time = s:analyze(self.tree)
+    local op, time = s:start(self.tree)
 
     return op, time
+end
+
+function compiler:tickLinker()
+    local l = self.linker
+
+    if not l then
+        return 0, 0
+    end
+
+    if l:finished() then
+        self.linked = l:getTree()
+        for i, v in ipairs(l:getWarns()) do
+            self.warns[#self.warns + 1] = v
+        end
+        if l:getFailed() then
+            self:fail(l:getErrors())
+        else
+            self.stage = "DONE"
+        end
+        return 0, 0
+    end
+
+    return l:start(self.tree)
 end
 
 function compiler:tick()
@@ -236,6 +266,10 @@ function compiler:tick()
         return self:tickSemantic()
     end
 
+	if self.stage == "LINKER" then
+        return self:tickLinker()
+    end
+
     return 0, 0
 end
 
@@ -245,6 +279,10 @@ end
 
 function compiler:getTree()
     return self.tree
+end
+
+function compiler:getLinkedResult()
+    return self.linked
 end
 
 return _M
