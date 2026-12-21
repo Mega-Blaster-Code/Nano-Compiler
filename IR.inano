@@ -8,7 +8,7 @@
 // string -> struct (int, char[])
 // List -> pointer (void*)
 // List<int, 2> -> pointer (int[2])
-// List<List<string, 5>, 5> -> pointer ((int, char*)[5][5])
+// List<List<string, 5>, 5> -> pointer ({int, char*}[5][5])
 
 $nano$
 import io;
@@ -26,3 +26,26 @@ call printInt;
 pop void; // to ignore result use "void", if want to use the result, use %[reg name]
 push 0;
 call exit;
+
+$nano$
+import io; // import is for built in only on the IR
+import prog;
+fn main 0;
+%r1 int 0;
+excall prog argc; // return value is on the stack
+pop %r1;
+%r2 List<string, 64> [""];
+excall prog argv;
+pop %r2
+// %r1 is argc, %r2 is argv;
+%r3 int 0;
+%r4 bool %r3 < 0;
+jif %r4 +7;
+index %r5 %r2 %r3; // r5 = r2[r3]
+push %r5;
+excall io printString;
+pop void; // pop value from printString (number o chars printed)
+add %r3 %r3 +1;
+jmp -7;
+push 0;
+return;

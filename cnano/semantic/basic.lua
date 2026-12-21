@@ -79,7 +79,6 @@ local function buildMessage(self, msg, level)
     local red = color8.sfcolor(255, 0, 0)
     local orange = color8.sfcolor(255, 128, 0)
     local reset = color8.sreset()
-
     color8.error = prev
 
     local color = level == "ERROR" and red or orange
@@ -150,6 +149,55 @@ function semantic:check(branch, expected)
     end
 end
 
+function semantic:valueType(value, fallback)
+    local kind = value.kind
+
+    if kind == KINDS.VAR_REF or kind == KINDS.ARRAY_INDEX then
+        return self:targetType(value)
+    elseif kind == KINDS.FUNCTION_CALL then
+        local fn = self.functions[value.name]
+        return fn and fn.type
+    elseif kind == KINDS.CAST then
+        return value.target
+    end
+
+    return fallback
+end
+
+function semantic:checkListSize(expected, actual, value)
+    if expected.type ~= KINDS.VAR_LIST_TYPE then
+        return true
+    end
+
+    local anySize = expected.maxSize < 0
+
+    if value and value.kind == KINDS.LITERAL_LIST then
+        if not anySize and #value.values ~= expected.maxSize then
+            self:error("List size mismatch: expected " .. expected.maxSize .. " received " .. #value.values)
+            return false
+        end
+
+        for _, element in ipairs(value.values) do
+            if not self:checkListSize(expected.node, self:valueType(element), element) then
+                return false
+            end
+        end
+
+        return true
+    end
+
+    if not actual or actual.type ~= KINDS.VAR_LIST_TYPE then
+        return true
+    end
+
+    if not anySize and actual.maxSize ~= expected.maxSize then
+        self:error("List size mismatch: expected " .. expected.maxSize .. " received " .. tostring(actual.maxSize))
+        return false
+    end
+
+    return self:checkListSize(expected.node, actual.node)
+end
+
 function semantic:externCall(branch)
     local mod = self.modules[branch.module]
 
@@ -179,10 +227,15 @@ function semantic:externCall(branch)
 
         if p then
             local expression = arg.expression
-            if expression.kind == KINDS.LITERAL_LIST and p.type.maxSize and #expression.values > p.type.maxSize then
-                self:error("List too big")
-            elseif not self:sameType(arg.resolved_type, p.type) then
+            if not self:sameType(arg.resolved_type, p.type) then
                 self:error("Argument type mismatch")
+            elseif mod.builtin then
+                if self:checkListSize(p.type, arg.resolved_type, expression) and
+                    not (p.type.maxSize and p.type.maxSize < 0) then
+                    arg.resolved_type = p.type
+                end
+            elseif expression.kind == KINDS.LITERAL_LIST and p.type.maxSize and #expression.values > p.type.maxSize then
+                self:error("List too big")
             else
                 arg.resolved_type = p.type
             end

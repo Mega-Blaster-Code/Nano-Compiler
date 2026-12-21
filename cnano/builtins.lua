@@ -15,6 +15,8 @@ end
 
 local INT = scalar(KINDS.TYPE_INT)
 local FLOAT = scalar(KINDS.TYPE_FLOAT)
+local STRING = scalar(KINDS.TYPE_STRING)
+local BOOL = scalar(KINDS.TYPE_BOOL)
 
 local function list(element, maxSize)
     return {
@@ -72,8 +74,14 @@ _M.define("math", "min_int", {{"a", INT}, {"b", INT}}, INT)
 _M.define("math", "floor", {{"value", FLOAT}}, FLOAT)
 _M.define("math", "PI", {}, FLOAT)
 _M.define("math", "avg", {{"array", list(FLOAT, 32)}}, FLOAT)
+_M.define("math", "wow", {{"array", list(list(FLOAT, -1), -1)}}, FLOAT)
 
-_M.define("io", "print_int", {{"value", INT}}, INT)
-_M.define("io", "print_float", {{"value", FLOAT}}, INT)
+_M.define("io", "printInt", {{"value", INT}}, INT)
+_M.define("io", "printFloat", {{"value", FLOAT}}, INT)
+_M.define("io", "printString", {{"value", STRING}}, INT)
+_M.define("io", "printBool", {{"value", BOOL}}, INT)
+
+_M.define("prog", "argc", {}, INT)
+_M.define("prog", "argv", {}, list(STRING, -1))
 
 return _M

@@ -1127,7 +1127,6 @@ function parser:parseVarDef()
         if not tbl.type then
             self:error("Failed to infer variable type")
         end
-        print(inspect(tbl))
         if tbl.type.type == KINDS.TYPE_EXTERN and not canAcceptList then
             self:error("Extern calls don't have type on parser")
         end

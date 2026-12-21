@@ -28,6 +28,9 @@ local semantic = require(path .. ".semantic.basic")
 
 local linker = require(path .. ".linker.rawast")
 
+_M.IRkinds = require(path .. ".IRkinds")
+local IR = require(path .. ".IR.generator")
+
 local compiler = {}
 compiler.__index = compiler
 
@@ -247,12 +250,37 @@ function compiler:tickLinker()
         if l:getFailed() then
             self:fail(l:getErrors())
         else
-            self.stage = "DONE"
+            self.stage = "IR"
+			self.IR = IR.newIR()
+			self.IR:set(self.AST, self.file_path)
         end
         return 0, 0
     end
 
     return l:start(self.tree)
+end
+
+function compiler:tickIR()
+	local ir = self.IR
+
+	if not self.IR then
+		return 0, 0
+	end
+
+    if ir:finished() then
+        self.program = ir:getProgram()
+        for i, v in ipairs(ir:getWarns()) do
+            self.warns[#self.warns + 1] = v
+        end
+        if ir:getFailed() then
+            self:fail(ir:getErrors())
+        else
+            self.stage = "DONE"
+        end
+        return 0, 0
+    end
+
+    return ir:start(self.linked)
 end
 
 function compiler:tick()
@@ -272,6 +300,10 @@ function compiler:tick()
         return self:tickLinker()
     end
 
+	if self.stage == "IR" then
+		return self:tickIR()
+	end
+
     return 0, 0
 end
 
@@ -285,6 +317,10 @@ end
 
 function compiler:getLinkedResult()
     return self.linked
+end
+
+function compiler:getProgram()
+	return self.program
 end
 
 return _M
