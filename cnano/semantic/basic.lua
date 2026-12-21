@@ -5,8 +5,6 @@ local color8 = cnano.color8
 
 local KINDS = cnano.ASTkinds
 
-local builtin_modules = {}
-
 local _M = {}
 
 local semantic = {
@@ -23,7 +21,6 @@ function _M.newSemantic()
     self.modules = {}
     self.failedModules = {}
     self.toCompile = {}
-    self.builtin_modules = builtin_modules
 
     self.functions = {}
     self.scopes = {}
@@ -165,7 +162,7 @@ function semantic:externCall(branch)
 
     local fn = mod.public[branch.name]
     if not fn then
-        self:error("No public function " .. branch.name)
+        self:error("No public function " .. branch.name .. " in module " .. branch.module)
         for _, arg in ipairs(branch.args or {}) do
             self:check(arg.expression)
         end
@@ -196,6 +193,7 @@ function semantic:externCall(branch)
     branch.resolved = {
         module = branch.module,
         path = mod.path,
+        builtin = mod.builtin,
         name = fn.name,
         mangled_name = fn.mangle_name,
         args = fn.args,

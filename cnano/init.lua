@@ -18,6 +18,8 @@ function _M.setFileReadCallback(fn)
     _M.file2ioSeted = true
 end
 
+_M.builtins = require(path .. ".builtins")
+
 local lexer = require(path .. ".lexer")
 local parser = require(path .. ".parser")
 local semantic_module = require(path .. ".semantic.module")

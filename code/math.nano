@@ -25,8 +25,18 @@ public function min_int(a: int, b: int): int{
 public function floor(a: float): float{
 	return (a:int:):float:;
 }
+
 public function PI(): float{
 
 	extern.simple.do_something(0);
 	return 3.141592653589;
+}
+
+public function avg(l: List<float, 32>): float{
+	var _i = 0;
+	var _r = 0.0;
+	while(_i < 32){
+		_r = _r + l[_i];
+	}
+	return _r / 32;
 }

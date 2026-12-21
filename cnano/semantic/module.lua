@@ -2,6 +2,7 @@ local _M = {}
 
 local cnano = require("cnano")
 local KINDS = cnano.ASTkinds
+local builtins = cnano.builtins
 
 local registry = {}
 local stack = {}
@@ -70,15 +71,30 @@ function _M.load(path)
     return entry
 end
 
+local function warnUnused(self, alias, tree)
+    local used = tree.module and tree.module.requirements and tree.module.requirements[alias]
+    if used and #used == 0 then
+        self:warn("Unused import " .. alias)
+    end
+end
+
 function _M.resolveImport(self, instr, dir, tree)
     local alias = instr.module
 
-    if self.builtin_modules[alias] then
+    if self.modules[alias] or self.failedModules[alias] then
+        self:warn("Duplicate import " .. alias)
         return
     end
 
-    if self.modules[alias] or self.failedModules[alias] then
-        self:warn("Duplicate import " .. alias)
+    if builtins.isBuiltin(alias) then
+        local mod = builtins.getModule(alias)
+        self.modules[alias] = {
+            alias = alias,
+            name = mod.name,
+            public = mod.public,
+            builtin = true
+        }
+        warnUnused(self, alias, tree)
         return
     end
 
@@ -119,7 +135,7 @@ function _M.resolveImport(self, instr, dir, tree)
                 self.errors[#self.errors + 1] = e
             end
         end
-        self:error("Module " .. alias .. " failed")
+        self:error("Module " .. alias .. " failed!")
         self.failedModules[alias] = true
         return
     end
@@ -136,10 +152,7 @@ function _M.resolveImport(self, instr, dir, tree)
         self:warn("Module name differs from " .. alias)
     end
 
-    local used = tree.module and tree.module.requirements and tree.module.requirements[alias]
-    if used and #used == 0 then
-        self:warn("Unused import " .. alias)
-    end
+    warnUnused(self, alias, tree)
 end
 
 function _M.start(self, tree)

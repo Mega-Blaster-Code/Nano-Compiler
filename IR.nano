@@ -1,0 +1,28 @@
+//var x: int = 10;
+//if (x > 10 and x < 20){
+//	extern.io.printInt(x);
+//}
+
+// int -> i64 (int long long)
+// float -> f64 (double)
+// string -> struct (int, char[])
+// List -> pointer (void*)
+// List<int, 2> -> pointer (int[2])
+// List<List<string, 5>, 5> -> pointer ((int, char*)[5][5])
+
+$nano$
+import io;
+extern printInt as _mangle_printIn;
+
+fn main 0;
+%r1 int 10;
+%r2 bool %r1 > 10;
+%r3 bool %r1 < 20;
+%r4 bool %r2 and %r3;
+jif %r4 +3;
+push %r1;
+call printInt;
+// pop is used to pop the %r1 from the stack
+pop void; // to ignore result use "void", if want to use the result, use %[reg name]
+push 0;
+call exit;

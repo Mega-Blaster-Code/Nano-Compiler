@@ -4,6 +4,7 @@ local semantic_module = cnano.semantic_module
 local color8 = cnano.color8
 
 local KINDS = cnano.ASTkinds
+local builtins = cnano.builtins
 
 local _M = {}
 
@@ -65,7 +66,6 @@ function linker:pushBack(instr)
     self.body[#self.body + 1] = instr
 end
 
--- turns extern calls into normal calls using the mangled name semantic resolved
 function linker:rewrite(node)
     for key, value in pairs(node) do
         if key ~= "resolved" and type(value) == "table" then
@@ -83,12 +83,46 @@ function linker:rewrite(node)
 
         node.kind = KINDS.FUNCTION_CALL
         node.name = resolved.mangled_name
+        node.builtin = resolved.builtin
         node.module = nil
         node.resolved = nil
     end
 end
 
--- post-order walk, dependencies end up before the modules that use them
+function linker:collectExterns()
+    local used = {}
+
+    local function walk(node)
+        if node.builtin then
+            used[node.name] = builtins.getSymbol(node.name)
+        end
+        for _, value in pairs(node) do
+            if type(value) == "table" then
+                walk(value)
+            end
+        end
+    end
+
+    walk(self.body)
+
+    local externs = {}
+    for mangled_name, fn in pairs(used) do
+        externs[#externs + 1] = {
+            module = fn.module,
+            name = fn.name,
+            mangled_name = mangled_name,
+            args = fn.args,
+            type = fn.type
+        }
+    end
+
+    table.sort(externs, function(a, b)
+        return a.mangled_name < b.mangled_name
+    end)
+
+    return externs
+end
+
 function linker:visit(path)
     if self.visited[path] then
         return
@@ -105,7 +139,7 @@ function linker:visit(path)
     for _, instr in ipairs(entry.tree.body or {}) do
         if instr.kind == KINDS.IMPORT then
             local mod = (entry.modules or {})[instr.module]
-            if mod then
+            if mod and not mod.builtin then
                 self:visit(mod.path)
             end
         end
@@ -130,7 +164,7 @@ function linker:emit(tree, root)
         local kind = instr.kind
 
         if kind == KINDS.FUNCTION_DECLARATION then
-            -- only the root keeps main, it is never mangled
+
             if root or instr.name ~= "main" then
                 if self.functions[instr.name] then
                     self:error("Duplicate function " .. instr.name)
@@ -158,7 +192,7 @@ function linker:start(tree)
     for _, instr in ipairs(tree.body or {}) do
         if instr.kind == KINDS.IMPORT then
             local mod = self.semantic.modules[instr.module]
-            if mod then
+            if mod and not mod.builtin then
                 self:visit(mod.path)
             end
         end
@@ -174,6 +208,7 @@ function linker:start(tree)
     self.tree = {
         kind = KINDS.PROGRAM,
         body = self.body,
+        externs = self:collectExterns(),
         module = tree.module
     }
 

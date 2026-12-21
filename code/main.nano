@@ -1,6 +1,7 @@
 module "main"; // main entry point
 import "math";
 import "io";
+import "simple";
 
 function getMin(a: int, b: float, c: float): float {
 	var tempA: float = extern.math.min_float(a:float:, b);
@@ -11,7 +12,13 @@ function getMin(a: int, b: float, c: float): float {
 public function main(): int{
 	var PI:float = extern.math.PI();
 	extern.io.print_float(PI);
+
+	var l: List<float, 32> = [1.0, 1.0, 1.0];
+	var avg: float = extern.math.avg(l);
+
+	extern.simple.do_something(0);
 	
+	extern.io.print_float(avg);
 	return 0;
 }
 
