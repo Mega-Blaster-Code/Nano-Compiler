@@ -1,34 +1,73 @@
 {
-  body = { {
-      expression = {
-        kind = "BINARY_EXPRESSION",
-        left = {
-          kind = "LITERAL_INT",
-          value = "10"
-        },
-        operation = "+",
-        right = {
-          kind = "LITERAL_INT",
-          value = "7"
-        }
-      },
-      id = 3082147293,
-      kind = "VAR_DECLARATION",
-      name = "x",
-      type = {
-        node = {},
-        type = "TYPE_INT"
-      }
-    } },
-  externs = {},
-  kind = "PROGRAM",
-  module = {
-    name = "main",
-    public = {},
-    requirements = {}
-  }
+  abs = <function 1>,
+  acos = <function 2>,
+  asin = <function 3>,
+  atan = <function 4>,
+  atan2 = <function 4>,
+  ceil = <function 5>,
+  cos = <function 6>,
+  cosh = <function 7>,
+  deg = <function 8>,
+  exp = <function 9>,
+  floor = <function 10>,
+  fmod = <function 11>,
+  frexp = <function 12>,
+  huge = inf,
+  ldexp = <function 13>,
+  log = <function 14>,
+  log10 = <function 15>,
+  max = <function 16>,
+  maxinteger = 9223372036854775807,
+  min = <function 17>,
+  mininteger = -9223372036854775808,
+  modf = <function 18>,
+  pi = 3.1415926535898,
+  pow = <function 19>,
+  rad = <function 20>,
+  random = <function 21>,
+  randomseed = <function 22>,
+  sin = <function 23>,
+  sinh = <function 24>,
+  sqrt = <function 25>,
+  tan = <function 26>,
+  tanh = <function 27>,
+  tointeger = <function 28>,
+  type = <function 29>,
+  ult = <function 30>
 }
-{
-  body = {},
-  kind = "PROGRAM"
-}
+$nano$
+import io;
+import math;
+import prog;
+fn test 0;
+push 0;
+return;
+fn main 0;
+call test;
+pop void;
+%r1 int 0;
+excall prog argc;
+pop %r1;
+%r2 List<string, 64> [""];
+excall prog argv;
+pop %r2;
+%r3 float 0.0;
+push 1.0;
+push 5.0;
+excall math pow;
+pop %r3;
+push %r3;
+excall io printFloat;
+pop void;
+%r4 int 0;
+%r5 bool %r4 < %r1;
+jif %r5 +7;
+%r6 string index %r2 %r4;
+push %r6;
+excall io printString;
+pop void;
+add %r4 %r4 1;
+jmp -7;
+push 0;
+return;
+

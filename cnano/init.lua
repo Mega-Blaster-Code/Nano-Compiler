@@ -30,6 +30,9 @@ local linker = require(path .. ".linker.rawast")
 
 _M.IRkinds = require(path .. ".IRkinds")
 local IR = require(path .. ".IR.generator")
+_M.IRtext = require(path .. ".IR.text")
+
+local emiter = require(path .. ".emiter.emiter")
 
 local compiler = {}
 compiler.__index = compiler
@@ -252,7 +255,7 @@ function compiler:tickLinker()
         else
             self.stage = "IR"
 			self.IR = IR.newIR()
-			self.IR:set(self.AST, self.file_path)
+			self.IR:set(self.linked, self.file_path)
         end
         return 0, 0
     end
@@ -269,6 +272,7 @@ function compiler:tickIR()
 
     if ir:finished() then
         self.program = ir:getProgram()
+        self.irText = ir:getText()
         for i, v in ipairs(ir:getWarns()) do
             self.warns[#self.warns + 1] = v
         end
@@ -317,6 +321,11 @@ end
 
 function compiler:getLinkedResult()
     return self.linked
+end
+
+-- the IR as text (starts with $nano$)
+function compiler:getIRText()
+    return self.irText
 end
 
 function compiler:getProgram()

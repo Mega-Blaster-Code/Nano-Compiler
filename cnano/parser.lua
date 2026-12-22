@@ -290,7 +290,8 @@ end
 function parser:getFunc(name)
     self._mfuncs = self._mfuncs or {}
     self._funcs = self._funcs or {}
-    return self._funcs[(self._mfuncs[name] or "")]
+    -- a call node already carries the mangled name
+    return self._funcs[self._mfuncs[name] or name]
 end
 
 function parser:getLocalScope()

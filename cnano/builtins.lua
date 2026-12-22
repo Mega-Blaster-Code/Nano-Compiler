@@ -69,12 +69,94 @@ function _M.getSymbol(mangled_name)
     return symbols[mangled_name]
 end
 
-_M.define("math", "min_float", {{"a", FLOAT}, {"b", FLOAT}}, FLOAT)
-_M.define("math", "min_int", {{"a", INT}, {"b", INT}}, INT)
+local inspect = require("C_inspect")
+print(inspect(math))
+
+--[[
+
+floor
+ceil
+sqrt
+
+asin
+sin
+sinh
+
+acos
+cos
+cosh
+
+atan
+atan2
+tan
+tanh
+
+rad
+deg
+
+inf
+maxInt
+minInt
+
+exp
+log
+log10
+pow
+
+
+absFloat
+absInt
+minFloat
+minInt
+maxFloat
+maxInt
+
+PI
+E
+
+]]
+
 _M.define("math", "floor", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "ceil", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "sqrt", {{"value", FLOAT}}, FLOAT)
+
+_M.define("math", "asin", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "sin", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "sinh", {{"value", FLOAT}}, FLOAT)
+
+_M.define("math", "acos", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "cos", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "cosh", {{"value", FLOAT}}, FLOAT)
+
+_M.define("math", "atan", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "atan2", {{"y", FLOAT}, {"x", FLOAT}}, FLOAT)
+_M.define("math", "tan", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "tanh", {{"value", FLOAT}}, FLOAT)
+
+_M.define("math", "rad", {{"degrees", FLOAT}}, FLOAT)
+_M.define("math", "deg", {{"radians", FLOAT}}, FLOAT)
+
+_M.define("math", "inf", {}, FLOAT)
+_M.define("math", "maxInt", {}, INT)
+_M.define("math", "minInt", {}, INT)
+
+_M.define("math", "exp", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "log", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "log10", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "pow", {{"base", FLOAT}, {"exponent", FLOAT}}, FLOAT)
+
+_M.define("math", "absFloat", {{"value", FLOAT}}, FLOAT)
+_M.define("math", "absInt", {{"value", INT}}, INT)
+_M.define("math", "minFloat", {{"a", FLOAT}, {"b", FLOAT}}, FLOAT)
+_M.define("math", "minInt", {{"a", INT}, {"b", INT}}, INT)
+_M.define("math", "maxFloat", {{"a", FLOAT}, {"b", FLOAT}}, FLOAT)
+_M.define("math", "maxInt", {{"a", INT}, {"b", INT}}, INT)
+
 _M.define("math", "PI", {}, FLOAT)
-_M.define("math", "avg", {{"array", list(FLOAT, 32)}}, FLOAT)
-_M.define("math", "wow", {{"array", list(list(FLOAT, -1), -1)}}, FLOAT)
+_M.define("math", "E", {}, FLOAT)
+
+
+
 
 _M.define("io", "printInt", {{"value", INT}}, INT)
 _M.define("io", "printFloat", {{"value", FLOAT}}, INT)
