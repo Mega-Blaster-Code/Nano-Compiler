@@ -20,6 +20,7 @@ public function main(): int{
 	var myFloat: float = extern.math.pow(1.0, -5.0);
 
 	extern.io.printFloat(myFloat);
+	extern.io.printNewLine();
 
 	var pointer: opaque = extern.lib.alloc(16); // allocate 16 bytes
 
@@ -29,7 +30,9 @@ public function main(): int{
 
 	var memory: string = extern.lib.getString(pointer);
 
+	extern.io.printString("My Memory: \n");
 	extern.io.printString(memory);
+	extern.io.printNewLine();
 
 	extern.lib.free(pointer);
 

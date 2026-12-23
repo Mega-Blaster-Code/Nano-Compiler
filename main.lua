@@ -34,7 +34,6 @@ end
 
 local program = compiler:getProgram()
 local emiter = cnano.emiter.newEmiter("lua", "lua")
-print(inspect(compiler:getLinkedResult()))
 
 emiter:setFormat(true)
 
@@ -48,4 +47,7 @@ if emiter:getFailed() then
 	os.exit(1)
 end
 
-print(emiter:getResult())
+local code = emiter:getResult()
+local f = load(code)
+local env = f()
+env.main()

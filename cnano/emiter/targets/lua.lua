@@ -2,9 +2,6 @@ local inspect = require("inspect")
 
 local _M = {}
 
-print(math.maxinteger)
-print(math.mininteger)
-
 local function buildFunction(self, name, args, body)
     self:write("local function " .. name .. "(" .. (args or "") .. ")")
     self:openScope()
@@ -37,19 +34,19 @@ end
 local modules = {
     io = {
         printString = function(self, name)
-            buildCall(self, name, "value", "print(value)")
+            buildCall(self, name, "value", "io.stdout:write(value)")
         end,
         printInt = function(self, name)
-            buildCall(self, name, "value", "print(value)")
+            buildCall(self, name, "value", "io.stdout:write(value)")
         end,
         printFloat = function(self, name)
-            buildCall(self, name, "value", "print(value)")
+            buildCall(self, name, "value", "io.stdout:write(value)")
         end,
         printBool = function(self, name)
-            buildCall(self, name, "value", "print(value)")
+            buildCall(self, name, "value", "io.stdout:write(value)")
         end,
         printNewLine = function(self, name)
-            buildCall(self, name, "", "print()")
+            buildCall(self, name, "", "io.stdout:write(\"\\n\")")
         end
     },
     math = {
@@ -170,9 +167,121 @@ local modules = {
             buildReturn(self, name, "", "\"lua\"")
         end
     },
-	lib = {
-		
-	}
+    lib = {
+        alloc = function(self, name)
+            buildFunction(self, name, "size", function(self)
+                self:write("local tbl = {freed = false}")
+                self:newLine(true)
+                self:write("for i = 1, size, 1 do")
+                self:openScope()
+                self:newLine(true)
+                self:write("tbl[i] = 0")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return tbl")
+            end)
+        end,
+        free = function(self, name)
+            buildFunction(self, name, "pointer", function(self)
+                self:write("if pointer.freed then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("pointer.freed = true")
+                self:newLine(true)
+                self:write("return 0")
+            end)
+        end,
+        sizeOfFloat = function(self, name)
+            buildReturn(self, name, "", "8")
+        end,
+        sizeOfInt = function(self, name)
+            buildReturn(self, name, "", "8")
+        end,
+        sizeOfString = function(self, name)
+            buildReturn(self, name, "str", "#str")
+        end,
+        sizeOfBool = function(self, name)
+            buildReturn(self, name, "", "1")
+        end,
+        writeFloat = function(self, name)
+            buildFunction(self, name, "opaque, index, value", function(self)
+                self:write("if opaque.freed then")
+                self:openScope()
+                self:newLine(true)
+				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
+				self:newLine(true, ";")
+                self:write("return 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("opaque[index + 1] = value")
+                self:newLine(true)
+                self:write("return 0")
+            end)
+        end,
+        writeInt = function(self, name)
+            buildFunction(self, name, "opaque, index, value", function(self)
+                self:write("if opaque.freed then")
+                self:openScope()
+                self:newLine(true)
+				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
+				self:newLine(true, ";")
+                self:write("return 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("opaque[index + 1] = value")
+                self:newLine(true)
+                self:write("return 0")
+            end)
+        end,
+        writeString = function(self, name)
+            buildFunction(self, name, "opaque, index, value", function(self)
+                self:write("if opaque.freed then")
+                self:openScope()
+                self:newLine(true)
+				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
+				self:newLine(true, ";")
+                self:write("return 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("opaque[index + 1] = value")
+                self:newLine(true)
+                self:write("return 0")
+            end)
+        end,
+        writeBool = function(self, name)
+            buildFunction(self, name, "opaque, index, value", function(self)
+                self:write("if opaque.freed then")
+                self:openScope()
+                self:newLine(true)
+				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
+				self:newLine(true, ";")
+                self:write("return 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("opaque[index + 1] = value")
+                self:newLine(true)
+                self:write("return 0")
+            end)
+        end,
+        getString = function(self, name)
+            buildReturn(self, name, "opaque", "table.concat(opaque)")
+        end
+    }
 }
 
 local cnano = require("cnano")
@@ -455,9 +564,9 @@ function _M.loadModules(self)
                 local mname = _M.getModuleFunctionMangledName(self, func)
                 f(self, mname)
             else
-				self:error("unknown module \"" .. k .. "\"")
-				return
-			end
+                self:error("unknown module \"" .. k .. "\"")
+                return
+            end
         end
     end
 end
