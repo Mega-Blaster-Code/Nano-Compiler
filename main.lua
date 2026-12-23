@@ -19,14 +19,33 @@ if compiler:getFailed() then
     for k, v in ipairs(compiler:getErrors()) do
         io.stderr:write(v)
         io.stderr:write("\n")
+		os.exit(1)
     end
 else
 	local program = compiler:getProgram()
-    print(inspect(program))
-	print(program.text)
+    --print(inspect(program))
+	--print(program.text)
 end
 
 for k, v in ipairs(compiler:getWarns()) do
     io.stderr:write(v)
     io.stderr:write("\n")
 end
+
+local program = compiler:getProgram()
+local emiter = cnano.emiter.newEmiter("lua", "lua")
+print(inspect(compiler:getLinkedResult()))
+
+emiter:setFormat(true)
+
+emiter:run(compiler:getLinkedResult(), program)
+
+if emiter:getFailed() then
+	for k, v in ipairs(emiter:getErrors()) do
+        io.stderr:write(v)
+        io.stderr:write("\n")
+    end
+	os.exit(1)
+end
+
+print(emiter:getResult())

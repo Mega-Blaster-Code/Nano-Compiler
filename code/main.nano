@@ -14,6 +14,9 @@ public function main(): int{
 	var argc: int = extern.prog.argc();
 	var argv: List<string, 64> = extern.prog.argv();
 
+	extern.io.printInt(extern.math.maxInteger());
+	extern.io.printNewLine();
+
 	var myFloat: float = extern.math.pow(1.0, -5.0);
 
 	extern.io.printFloat(myFloat);

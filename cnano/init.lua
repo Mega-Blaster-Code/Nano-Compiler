@@ -35,7 +35,9 @@ _M.IRtext = require(path .. ".IR.text")
 _M.IRbytecode = require(path .. ".IR.bytecode")
 local IR = require(path .. ".IR.generator")
 
-local emiter = require(path .. ".emiter.emiter")
+_M.emiter = require(path .. ".emiter.emiter")
+
+
 
 local compiler = {}
 compiler.__index = compiler

@@ -1,5 +1,5 @@
 module "simple";
 
 public function do_something(x: int): int{
-	return x:int:;
+	return x:int: + 2;
 }

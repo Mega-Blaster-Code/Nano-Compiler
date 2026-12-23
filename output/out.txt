@@ -1,100 +1,54 @@
-{
-  abs = <function 1>,
-  acos = <function 2>,
-  asin = <function 3>,
-  atan = <function 4>,
-  atan2 = <function 4>,
-  ceil = <function 5>,
-  cos = <function 6>,
-  cosh = <function 7>,
-  deg = <function 8>,
-  exp = <function 9>,
-  floor = <function 10>,
-  fmod = <function 11>,
-  frexp = <function 12>,
-  huge = inf,
-  ldexp = <function 13>,
-  log = <function 14>,
-  log10 = <function 15>,
-  max = <function 16>,
-  maxinteger = 9223372036854775807,
-  min = <function 17>,
-  mininteger = -9223372036854775808,
-  modf = <function 18>,
-  pi = 3.1415926535898,
-  pow = <function 19>,
-  rad = <function 20>,
-  random = <function 21>,
-  randomseed = <function 22>,
-  sin = <function 23>,
-  sinh = <function 24>,
-  sqrt = <function 25>,
-  tan = <function 26>,
-  tanh = <function 27>,
-  tointeger = <function 28>,
-  type = <function 29>,
-  ult = <function 30>
-}
+9223372036854775807
+-9223372036854775808
 {
   body = { {
+      args = {},
       body = { {
-          kind = "PUSH",
-          pos = 1,
-          value = {
+          expression = {
             kind = "LITERAL_INT",
             value = "0"
-          }
-        }, {
-          kind = "RETURN",
-          pos = 2
+          },
+          kind = "RETURN"
         } },
-      kind = "FUNCTION",
-      name = "test",
-      params = 0,
+      kind = "FUNCTION_DECLARATION",
+      name = "AtnQZVZfzzwOTnaT_test_voWsKRQKjeMDmkwi",
+      private = true,
       type = {
         node = {},
         type = "TYPE_INT"
       }
     }, {
+      args = {},
       body = { {
-          kind = "CALL",
-          name = "test",
-          pos = 1
+          args = {},
+          kind = "FUNCTION_CALL",
+          name = "AtnQZVZfzzwOTnaT_test_voWsKRQKjeMDmkwi"
         }, {
-          kind = "POP",
-          pos = 2
-        }, {
-          dest = <1>{
-            global = false,
-            id = 1,
-            kind = "REGISTER",
-            type = {
+          expression = {
+            args = {},
+            builtin = true,
+            kind = "FUNCTION_CALL",
+            name = "__nano_prog_argc",
+            type = <1>{
               node = {},
               type = "TYPE_INT"
             }
           },
-          init = {
-            kind = "LITERAL_INT",
-            value = "0"
-          },
-          kind = "DECLARE",
-          pos = 3
-        }, {
-          kind = "EXCALL",
-          module = "prog",
+          id = 3042566343,
+          kind = "VAR_DECLARATION",
           name = "argc",
-          pos = 4
+          type = {
+            node = {},
+            type = "TYPE_INT"
+          }
         }, {
-          dest = <table 1>,
-          kind = "POP",
-          pos = 5
-        }, {
-          dest = <2>{
-            global = false,
-            id = 2,
-            kind = "REGISTER",
-            type = {
-              maxSize = 64,
+          expression = {
+            args = {},
+            builtin = true,
+            kind = "FUNCTION_CALL",
+            name = "__nano_prog_argv",
+            type = <2>{
+              maxSize = -1,
               node = <3>{
                 node = {},
                 type = "TYPE_STRING"
@@ -102,390 +56,503 @@
               type = "VAR_LIST_TYPE"
             }
           },
-          init = {
-            kind = "LITERAL_LIST",
-            values = { {
-                kind = "LITERAL_STRING",
-                value = ""
-              } }
-          },
-          kind = "DECLARE",
-          pos = 6
-        }, {
-          kind = "EXCALL",
-          module = "prog",
+          id = 84747755,
+          kind = "VAR_DECLARATION",
           name = "argv",
-          pos = 7
-        }, {
-          dest = <table 2>,
-          kind = "POP",
-          pos = 8
-        }, {
-          dest = <4>{
-            global = false,
-            id = 3,
-            kind = "REGISTER",
-            type = {
+          type = {
+            maxSize = 64,
+            node = {
               node = {},
+              type = "TYPE_STRING"
+            },
+            type = "VAR_LIST_TYPE"
+          }
+        }, {
+          args = { {
+              expression = {
+                args = {},
+                builtin = true,
+                kind = "FUNCTION_CALL",
+                name = "__nano_math_maxInteger",
+                type = <table 1>
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 1>,
+              type = "TYPE_EXTERN"
+            } },
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_io_printInt",
+          type = <table 1>
+        }, {
+          args = {},
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_io_printNewLine",
+          type = <table 1>
+        }, {
+          expression = {
+            args = { {
+                expression = {
+                  kind = "LITERAL_FLOAT",
+                  value = "1.0"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <4>{
+                  node = {},
+                  type = "TYPE_FLOAT"
+                },
+                type = "TYPE_FLOAT"
+              }, {
+                expression = {
+                  expr = {
+                    kind = "LITERAL_FLOAT",
+                    value = "5.0"
+                  },
+                  kind = "UNARY_EXPRESSION",
+                  operation = "-"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <table 4>,
+                type = "TYPE_FLOAT"
+              } },
+            builtin = true,
+            kind = "FUNCTION_CALL",
+            name = "__nano_math_pow",
+            type = <table 4>
+          },
+          id = 4085738544,
+          kind = "VAR_DECLARATION",
+          name = "myFloat",
+          type = {
+            node = {},
+            type = "TYPE_FLOAT"
+          }
+        }, {
+          args = { {
+              expression = {
+                id = 4085738544,
+                kind = "VAR_REF",
+                name = "myFloat"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 4>,
               type = "TYPE_FLOAT"
-            }
-          },
-          init = {
-            kind = "LITERAL_FLOAT",
-            value = "0.0"
-          },
-          kind = "DECLARE",
-          pos = 9
+            } },
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_io_printFloat",
+          type = <table 1>
         }, {
-          kind = "PUSH",
-          pos = 10,
-          value = {
-            kind = "LITERAL_FLOAT",
-            value = "1.0"
-          }
-        }, {
-          kind = "PUSH",
-          pos = 11,
-          value = {
-            kind = "LITERAL_FLOAT",
-            value = "-5.0"
-          }
-        }, {
-          kind = "EXCALL",
-          module = "math",
-          name = "pow",
-          pos = 12
-        }, {
-          dest = <table 4>,
-          kind = "POP",
-          pos = 13
-        }, {
-          kind = "PUSH",
-          pos = 14,
-          value = <table 4>
-        }, {
-          kind = "EXCALL",
-          module = "io",
-          name = "printFloat",
-          pos = 15
-        }, {
-          kind = "POP",
-          pos = 16
-        }, {
-          dest = <5>{
-            global = false,
-            id = 4,
-            kind = "REGISTER",
-            type = {
+          expression = {
+            args = { {
+                expression = {
+                  kind = "LITERAL_INT",
+                  value = "16"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <table 1>,
+                type = "TYPE_INT"
+              } },
+            builtin = true,
+            kind = "FUNCTION_CALL",
+            name = "__nano_lib_alloc",
+            type = <5>{
               node = {},
               type = "TYPE_OPAQUE"
             }
           },
-          init = {
-            kind = "LITERAL_OPAQUE",
-            values = "%opaque%"
-          },
-          kind = "DECLARE",
-          pos = 17
-        }, {
-          kind = "PUSH",
-          pos = 18,
-          value = {
-            kind = "LITERAL_INT",
-            value = "16"
+          id = 2726212903,
+          kind = "VAR_DECLARATION",
+          name = "pointer",
+          type = {
+            node = {},
+            type = "TYPE_OPAQUE"
           }
         }, {
-          kind = "EXCALL",
-          module = "lib",
-          name = "alloc",
-          pos = 19
-        }, {
-          dest = <table 5>,
-          kind = "POP",
-          pos = 20
-        }, {
-          kind = "PUSH",
-          pos = 21,
-          value = <table 5>
-        }, {
-          kind = "PUSH",
-          pos = 22,
-          value = {
-            kind = "LITERAL_INT",
-            value = "0"
-          }
-        }, {
-          kind = "PUSH",
-          pos = 23,
-          value = <table 4>
-        }, {
-          kind = "EXCALL",
-          module = "lib",
-          name = "writeFloat",
-          pos = 24
-        }, {
-          kind = "POP",
-          pos = 25
-        }, {
-          kind = "PUSH",
-          pos = 26,
-          value = <table 5>
-        }, {
-          dest = <6>{
-            global = false,
-            id = 5,
-            kind = "REGISTER",
-            type = {
-              node = {},
+          args = { {
+              expression = {
+                id = 2726212903,
+                kind = "VAR_REF",
+                name = "pointer"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 5>,
+              type = "TYPE_OPAQUE"
+            }, {
+              expression = {
+                kind = "LITERAL_INT",
+                value = "0"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 1>,
               type = "TYPE_INT"
-            }
-          },
-          init = {
-            kind = "LITERAL_INT",
-            value = "0"
-          },
-          kind = "DECLARE",
-          pos = 27
+            }, {
+              expression = {
+                id = 4085738544,
+                kind = "VAR_REF",
+                name = "myFloat"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 4>,
+              type = "TYPE_FLOAT"
+            } },
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_lib_writeFloat",
+          type = <table 1>
         }, {
-          kind = "EXCALL",
-          module = "lib",
-          name = "sizeOfFloat",
-          pos = 28
-        }, {
-          dest = <table 6>,
-          kind = "POP",
-          pos = 29
-        }, {
-          kind = "PUSH",
-          pos = 30,
-          value = <table 6>
-        }, {
-          kind = "PUSH",
-          pos = 31,
-          value = <table 1>
-        }, {
-          kind = "EXCALL",
-          module = "lib",
-          name = "writeInt",
-          pos = 32
-        }, {
-          kind = "POP",
-          pos = 33
-        }, {
-          dest = <7>{
-            global = false,
-            id = 6,
-            kind = "REGISTER",
-            type = {
-              node = {},
-              type = "TYPE_STRING"
-            }
-          },
-          init = {
-            kind = "LITERAL_STRING",
-            value = ""
-          },
-          kind = "DECLARE",
-          pos = 34
-        }, {
-          kind = "PUSH",
-          pos = 35,
-          value = <table 5>
-        }, {
-          kind = "EXCALL",
-          module = "lib",
-          name = "getString",
-          pos = 36
-        }, {
-          dest = <table 7>,
-          kind = "POP",
-          pos = 37
-        }, {
-          kind = "PUSH",
-          pos = 38,
-          value = <table 7>
-        }, {
-          kind = "EXCALL",
-          module = "io",
-          name = "printString",
-          pos = 39
-        }, {
-          kind = "POP",
-          pos = 40
-        }, {
-          kind = "PUSH",
-          pos = 41,
-          value = <table 5>
-        }, {
-          kind = "EXCALL",
-          module = "lib",
-          name = "free",
-          pos = 42
-        }, {
-          kind = "POP",
-          pos = 43
-        }, {
-          dest = <8>{
-            global = false,
-            id = 7,
-            kind = "REGISTER",
-            type = {
-              node = {},
+          args = { {
+              expression = {
+                id = 2726212903,
+                kind = "VAR_REF",
+                name = "pointer"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 5>,
+              type = "TYPE_OPAQUE"
+            }, {
+              expression = {
+                args = {},
+                builtin = true,
+                kind = "FUNCTION_CALL",
+                name = "__nano_lib_sizeOfFloat",
+                type = <table 1>
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 1>,
+              type = "TYPE_EXTERN"
+            }, {
+              expression = {
+                id = 3042566343,
+                kind = "VAR_REF",
+                name = "argc"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 1>,
               type = "TYPE_INT"
-            }
-          },
-          init = {
-            kind = "LITERAL_INT",
-            value = "0"
-          },
-          kind = "DECLARE",
-          pos = 44
+            } },
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_lib_writeInt",
+          type = <table 1>
         }, {
-          declare = true,
-          dest = <9>{
-            global = false,
-            id = 8,
-            kind = "REGISTER",
-            type = {
-              node = {},
-              type = "TYPE_BOOL"
-            }
-          },
-          kind = "BINARY",
-          left = <table 8>,
-          op = "<",
-          pos = 45,
-          right = <table 1>
-        }, {
-          cond = <table 9>,
-          kind = "JIF",
-          offset = 7,
-          pos = 46
-        }, {
-          declare = true,
-          dest = <10>{
-            global = false,
-            id = 9,
-            kind = "REGISTER",
+          expression = {
+            args = { {
+                expression = {
+                  id = 2726212903,
+                  kind = "VAR_REF",
+                  name = "pointer"
+                },
+                extern = true,
+                kind = "ARG_CALL",
+                resolved_type = <table 5>,
+                type = "TYPE_OPAQUE"
+              } },
+            builtin = true,
+            kind = "FUNCTION_CALL",
+            name = "__nano_lib_getString",
             type = <table 3>
           },
-          index = <table 8>,
-          kind = "INDEX",
-          list = <table 2>,
-          pos = 47
-        }, {
-          kind = "PUSH",
-          pos = 48,
-          value = <table 10>
-        }, {
-          kind = "EXCALL",
-          module = "io",
-          name = "printString",
-          pos = 49
-        }, {
-          kind = "POP",
-          pos = 50
-        }, {
-          declare = false,
-          dest = <table 8>,
-          kind = "BINARY",
-          left = <table 8>,
-          op = "+",
-          pos = 51,
-          right = {
-            kind = "LITERAL_INT",
-            value = "1"
+          id = 2023542515,
+          kind = "VAR_DECLARATION",
+          name = "memory",
+          type = {
+            node = {},
+            type = "TYPE_STRING"
           }
         }, {
-          kind = "JMP",
-          offset = -7,
-          pos = 52
+          args = { {
+              expression = {
+                id = 2023542515,
+                kind = "VAR_REF",
+                name = "memory"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 3>,
+              type = "TYPE_STRING"
+            } },
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_io_printString",
+          type = <table 1>
         }, {
-          kind = "PUSH",
-          pos = 53,
-          value = {
+          args = { {
+              expression = {
+                id = 2726212903,
+                kind = "VAR_REF",
+                name = "pointer"
+              },
+              extern = true,
+              kind = "ARG_CALL",
+              resolved_type = <table 5>,
+              type = "TYPE_OPAQUE"
+            } },
+          builtin = true,
+          kind = "FUNCTION_CALL",
+          name = "__nano_lib_free",
+          type = <table 1>
+        }, {
+          expression = {
             kind = "LITERAL_INT",
             value = "0"
+          },
+          id = 4123216402,
+          kind = "VAR_DECLARATION",
+          name = "i",
+          type = {
+            node = {},
+            type = "TYPE_INT"
           }
         }, {
-          kind = "RETURN",
-          pos = 54
+          body = { {
+              args = { {
+                  expression = {
+                    base = {
+                      id = 84747755,
+                      kind = "VAR_REF",
+                      name = "argv"
+                    },
+                    kind = "ARRAY_INDEX",
+                    ops = { {
+                        index = {
+                          id = 4123216402,
+                          kind = "VAR_REF",
+                          name = "i"
+                        }
+                      } }
+                  },
+                  extern = true,
+                  kind = "ARG_CALL",
+                  resolved_type = <table 3>,
+                  type = "TYPE_STRING"
+                } },
+              builtin = true,
+              kind = "FUNCTION_CALL",
+              name = "__nano_io_printString",
+              type = <table 1>
+            }, {
+              expression = {
+                kind = "BINARY_EXPRESSION",
+                left = {
+                  id = 4123216402,
+                  kind = "VAR_REF",
+                  name = "i"
+                },
+                operation = "+",
+                right = {
+                  kind = "LITERAL_INT",
+                  value = "1"
+                }
+              },
+              kind = "VAR_ASSIGNMENT",
+              target = {
+                kind = "VAR_REF",
+                name = "i"
+              }
+            } },
+          expression = {
+            kind = "BINARY_EXPRESSION",
+            left = {
+              id = 4123216402,
+              kind = "VAR_REF",
+              name = "i"
+            },
+            operation = "<",
+            right = {
+              id = 3042566343,
+              kind = "VAR_REF",
+              name = "argc"
+            }
+          },
+          kind = "WHILE"
+        }, {
+          expression = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "RETURN"
         } },
-      kind = "FUNCTION",
+      kind = "FUNCTION_DECLARATION",
       name = "main",
-      params = 0,
+      private = false,
       type = {
         node = {},
         type = "TYPE_INT"
       }
     } },
-  bytecode = "$nano$\1\24\0\0\0\4\2\0\0\0io\4\3\0\0\0lib\4\4\0\0\0math\4\4\0\0\0prog\4\4\0\0\0test\1\0\0\0\0\4\4\0\0\0main\4\4\0\0\0argc\4\0\0\0\0\4\4\0\0\0argv\2\0\0\0\0\0\0\0\0\2\0\0\0\0\0\0ð?\2\0\0\0\0\0\0\20À\4\3\0\0\0pow\4\n\0\0\0printFloat\1\16\0\0\0\4\5\0\0\0alloc\4\n\0\0\0writeFloat\4\v\0\0\0sizeOfFloat\4\b\0\0\0writeInt\4\t\0\0\0getString\4\v\0\0\0printString\4\4\0\0\0free\1\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\2\0\0\0\3\0\0\0\0\0\0\0\2\0\0\0\4\0\0\0\0\0\0\0\2\0\0\0002\3\5\0\0\0B\6\0\0\0\0\0\0\0006\0\0\0@\0\0\0\0003\0\1\1\1\1\0\0\0\3\5\0\0\0A\3\0\0\0\a\0\0\0003\1\1\0\0\0\1\6\4@\0\0\0\1\2\0\0\0\5\1\0\0\0\3\b\0\0\0A\3\0\0\0\t\0\0\0003\1\2\0\0\0\1\2\1\3\0\0\0\3\n\0\0\0002\3\v\0\0\0002\3\f\0\0\0A\2\0\0\0\r\0\0\0003\1\3\0\0\0002\1\3\0\0\0A\0\0\0\0\14\0\0\0003\0\1\5\1\4\0\0\0\0042\3\15\0\0\0A\1\0\0\0\16\0\0\0003\1\4\0\0\0002\1\4\0\0\0002\3\5\0\0\0002\1\3\0\0\0A\1\0\0\0\17\0\0\0003\0002\1\4\0\0\0\1\1\1\5\0\0\0\3\5\0\0\0A\1\0\0\0\18\0\0\0003\1\5\0\0\0002\1\5\0\0\0002\1\1\0\0\0A\1\0\0\0\19\0\0\0003\0\1\4\1\6\0\0\0\3\b\0\0\0002\1\4\0\0\0A\1\0\0\0\20\0\0\0003\1\6\0\0\0002\1\6\0\0\0A\0\0\0\0\21\0\0\0003\0002\1\4\0\0\0A\1\0\0\0\22\0\0\0003\0\1\1\1\a\0\0\0\3\5\0\0\0\23\1\3\1\b\0\0\0\1\a\0\0\0\1\1\0\0\0D\1\b\0\0\0\a\0\0\0000\1\4\1\t\0\0\0\1\2\0\0\0\1\a\0\0\0002\1\t\0\0\0A\0\0\0\0\21\0\0\0003\0\16\0\1\a\0\0\0\1\a\0\0\0\3\23\0\0\0Cùÿÿÿ2\3\5\0\0\0B",
-  globals = {},
-  imports = { "io", "lib", "math", "prog" },
+  externs = { {
+      args = { {
+          kind = "ARG_DEF",
+          name = "value",
+          type = <table 4>
+        } },
+      mangled_name = "__nano_io_printFloat",
+      module = "io",
+      name = "printFloat",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "value",
+          type = <table 1>
+        } },
+      mangled_name = "__nano_io_printInt",
+      module = "io",
+      name = "printInt",
+      type = <table 1>
+    }, {
+      args = {},
+      mangled_name = "__nano_io_printNewLine",
+      module = "io",
+      name = "printNewLine",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "value",
+          type = <table 3>
+        } },
+      mangled_name = "__nano_io_printString",
+      module = "io",
+      name = "printString",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "size",
+          type = <table 1>
+        } },
+      mangled_name = "__nano_lib_alloc",
+      module = "lib",
+      name = "alloc",
+      type = <table 5>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "pointer",
+          type = <table 5>
+        } },
+      mangled_name = "__nano_lib_free",
+      module = "lib",
+      name = "free",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "opaque",
+          type = <table 5>
+        } },
+      mangled_name = "__nano_lib_getString",
+      module = "lib",
+      name = "getString",
+      type = <table 3>
+    }, {
+      args = {},
+      mangled_name = "__nano_lib_sizeOfFloat",
+      module = "lib",
+      name = "sizeOfFloat",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "opaque",
+          type = <table 5>
+        }, {
+          kind = "ARG_DEF",
+          name = "index",
+          type = <table 1>
+        }, {
+          kind = "ARG_DEF",
+          name = "value",
+          type = <table 4>
+        } },
+      mangled_name = "__nano_lib_writeFloat",
+      module = "lib",
+      name = "writeFloat",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "opaque",
+          type = <table 5>
+        }, {
+          kind = "ARG_DEF",
+          name = "index",
+          type = <table 1>
+        }, {
+          kind = "ARG_DEF",
+          name = "value",
+          type = <table 1>
+        } },
+      mangled_name = "__nano_lib_writeInt",
+      module = "lib",
+      name = "writeInt",
+      type = <table 1>
+    }, {
+      args = {},
+      mangled_name = "__nano_math_maxInteger",
+      module = "math",
+      name = "maxInteger",
+      type = <table 1>
+    }, {
+      args = { {
+          kind = "ARG_DEF",
+          name = "base",
+          type = <table 4>
+        }, {
+          kind = "ARG_DEF",
+          name = "exponent",
+          type = <table 4>
+        } },
+      mangled_name = "__nano_math_pow",
+      module = "math",
+      name = "pow",
+      type = <table 4>
+    }, {
+      args = {},
+      mangled_name = "__nano_prog_argc",
+      module = "prog",
+      name = "argc",
+      type = <table 1>
+    }, {
+      args = {},
+      mangled_name = "__nano_prog_argv",
+      module = "prog",
+      name = "argv",
+      type = <table 2>
+    } },
   kind = "PROGRAM",
-  text = '$nano$\nimport io;\nimport lib;\nimport math;\nimport prog;\nfn test 0;\npush 0;\nreturn;\nfn main 0;\ncall test;\npop void;\n%r1 int 0;\nexcall prog argc;\npop %r1;\n%r2 List<string, 64> [""];\nexcall prog argv;\npop %r2;\n%r3 float 0.0;\npush 1.0;\npush -5.0;\nexcall math pow;\npop %r3;\npush %r3;\nexcall io printFloat;\npop void;\n%r4 opaque %opaque%;\npush 16;\nexcall lib alloc;\npop %r4;\npush %r4;\npush 0;\npush %r3;\nexcall lib writeFloat;\npop void;\npush %r4;\n%r5 int 0;\nexcall lib sizeOfFloat;\npop %r5;\npush %r5;\npush %r1;\nexcall lib writeInt;\npop void;\n%r6 string "";\npush %r4;\nexcall lib getString;\npop %r6;\npush %r6;\nexcall io printString;\npop void;\npush %r4;\nexcall lib free;\npop void;\n%r7 int 0;\n%r8 bool %r7 < %r1;\njif %r8 +7;\n%r9 string index %r2 %r7;\npush %r9;\nexcall io printString;\npop void;\nadd %r7 %r7 1;\njmp -7;\npush 0;\nreturn;\n'
+  module = {
+    name = "main",
+    public = {
+      main = {
+        args = {},
+        mangle_name = "main",
+        name = "main",
+        type = {
+          node = {},
+          type = "TYPE_INT"
+        }
+      }
+    },
+    requirements = {
+      io = { "printInt", "printNewLine", "printFloat", "printString" },
+      lib = { "alloc", "writeFloat", "sizeOfFloat", "writeInt", "getString", "free" },
+      math = { "maxInteger", "pow" },
+      prog = { "argc", "argv" }
+    }
+  }
 }
-$nano$
-import io;
-import lib;
-import math;
-import prog;
-fn test 0;
-push 0;
-return;
-fn main 0;
-call test;
-pop void;
-%r1 int 0;
-excall prog argc;
-pop %r1;
-%r2 List<string, 64> [""];
-excall prog argv;
-pop %r2;
-%r3 float 0.0;
-push 1.0;
-push -5.0;
-excall math pow;
-pop %r3;
-push %r3;
-excall io printFloat;
-pop void;
-%r4 opaque %opaque%;
-push 16;
-excall lib alloc;
-pop %r4;
-push %r4;
-push 0;
-push %r3;
-excall lib writeFloat;
-pop void;
-push %r4;
-%r5 int 0;
-excall lib sizeOfFloat;
-pop %r5;
-push %r5;
-push %r1;
-excall lib writeInt;
-pop void;
-%r6 string "";
-push %r4;
-excall lib getString;
-pop %r6;
-push %r6;
-excall io printString;
-pop void;
-push %r4;
-excall lib free;
-pop void;
-%r7 int 0;
-%r8 bool %r7 < %r1;
-jif %r8 +7;
-%r9 string index %r2 %r7;
-push %r9;
-excall io printString;
-pop void;
-add %r7 %r7 1;
-jmp -7;
-push 0;
-return;
-

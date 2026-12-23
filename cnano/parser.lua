@@ -246,6 +246,7 @@ function parser:getVar(name)
                 _vars[name]._was_used = _vars[name]._was_used or {}
                 _vars[name]._was_used.used = true
             end
+			
             return _vars[name]
         end
     end
@@ -588,8 +589,15 @@ function parser:parsePrimary(canAcceptList)
 
         local tok = self:consume()
 
+		local var = self:getVar(tok:getString())
+		local id = -1
+		if var then
+			id = var.id
+		end
+
         local node = {
             kind = KINDS.VAR_REF,
+			id = id,
             name = tok:getString() -- self:validateName(tok:getString())
         }
 

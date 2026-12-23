@@ -70,9 +70,6 @@ function _M.getSymbol(mangled_name)
     return symbols[mangled_name]
 end
 
-local inspect = require("C_inspect")
-print(inspect(math))
-
 _M.define("math", "floor", {{"value", FLOAT}}, FLOAT)
 _M.define("math", "ceil", {{"value", FLOAT}}, FLOAT)
 _M.define("math", "sqrt", {{"value", FLOAT}}, FLOAT)
@@ -94,8 +91,8 @@ _M.define("math", "rad", {{"degrees", FLOAT}}, FLOAT)
 _M.define("math", "deg", {{"radians", FLOAT}}, FLOAT)
 
 _M.define("math", "inf", {}, FLOAT)
-_M.define("math", "maxInt", {}, INT)
-_M.define("math", "minInt", {}, INT)
+_M.define("math", "maxInteger", {}, INT)
+_M.define("math", "minInteger", {}, INT)
 
 _M.define("math", "exp", {{"value", FLOAT}}, FLOAT)
 _M.define("math", "log", {{"value", FLOAT}}, FLOAT)
@@ -112,6 +109,7 @@ _M.define("math", "maxInt", {{"a", INT}, {"b", INT}}, INT)
 _M.define("math", "PI", {}, FLOAT)
 _M.define("math", "E", {}, FLOAT)
 
+_M.define("io", "printNewLine", {}, INT)
 _M.define("io", "printInt", {{"value", INT}}, INT)
 _M.define("io", "printFloat", {{"value", FLOAT}}, INT)
 _M.define("io", "printString", {{"value", STRING}}, INT)
@@ -120,6 +118,8 @@ _M.define("io", "printBool", {{"value", BOOL}}, INT)
 _M.define("prog", "argc", {}, INT)
 _M.define("prog", "argv", {}, list(STRING, -1))
 _M.define("prog", "exit", {{"code", INT}})
+
+_M.define("compiler", "language", {}, STRING)
 
 _M.define("lib", "alloc", {{"size", INT}}, OPAQUE)
 _M.define("lib", "free", {{"pointer", OPAQUE}}, INT)
