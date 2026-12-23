@@ -14,13 +14,14 @@ do
     TOKENS, MATCHES = INFO.tokens, INFO.matches
 end
 
-local __types = {TOKENS.TYPE_INT, TOKENS.TYPE_FLOAT, TOKENS.TYPE_BOOL, TOKENS.TYPE_STRING, TOKENS.TYPE_LIST}
+local __types = {TOKENS.TYPE_INT, TOKENS.TYPE_FLOAT, TOKENS.TYPE_BOOL, TOKENS.TYPE_STRING, TOKENS.TYPE_LIST, TOKENS.TYPE_OPAQUE}
 
 local __name_to_type = {
     ["bool"] = KINDS.TYPE_BOOL,
     ["int"] = KINDS.TYPE_INT,
     ["float"] = KINDS.TYPE_FLOAT,
-    ["string"] = KINDS.TYPE_STRING
+    ["string"] = KINDS.TYPE_STRING,
+	["opaque"] = KINDS.TYPE_OPAQUE
 }
 
 local __numbers = {TOKENS.NUMBER_INT, TOKENS.NUMBER_FLOAT}

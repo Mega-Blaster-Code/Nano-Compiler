@@ -3,7 +3,8 @@ local IRKINDS = cnano.IRkinds
 local KINDS = cnano.ASTkinds
 local color8 = cnano.color8
 local builtins = cnano.builtins
-local text = require("cnano.IR.text")
+local text = cnano.IRtext
+local bytecode = cnano.IRbytecode
 
 local _M = {}
 
@@ -20,6 +21,9 @@ function _M.newIR()
     self.errors = {}
     self.warns = {}
 
+	self.text = text.newWriter()
+	self.byte = bytecode.newWriter()
+
     self.imports = {}
     self.globals = {}
     self.program = {}
@@ -33,7 +37,8 @@ function _M.newIR()
     self.globalScope = {}
     self.globalCount = 0
 
-    self.text = ""
+	self.gtext = ""
+	self.btext = ""
     self.tree = nil
     self.done = false
 
@@ -70,9 +75,7 @@ function IR:warn(msg)
 end
 
 function IR:fail(msg)
-    error({
-        ir = msg
-    }, 0)
+    self:error("IR generator encoutered a unknown AST: " .. msg)
 end
 
 local function simple(kind)
@@ -131,7 +134,12 @@ local function defaultValue(t)
             kind = KINDS.LITERAL_LIST,
             values = {defaultValue(t.node)}
         }
-    end
+    elseif kind == KINDS.TYPE_OPAQUE then
+		return {
+			kind = KINDS.LITERAL_OPAQUE,
+			values = "%opaque%"
+		}
+	end
 
     error("no default value for type " .. tostring(kind))
 end
@@ -532,7 +540,11 @@ function IR:callSequence(call)
     local params, instr
 
     if call.builtin then
-        local symbol = builtins.getSymbol(call.name) or self:fail("Unknown builtin " .. tostring(call.name))
+        local symbol = builtins.getSymbol(call.name)
+        if not symbol then
+            self:fail("Unknown builtin " .. tostring(call.name))
+            return
+        end
         params = symbol.args
         self.usedModules[symbol.module] = true
 
@@ -542,7 +554,11 @@ function IR:callSequence(call)
             name = symbol.name
         }
     else
-        local fn = self.funcs[call.name] or self:fail("Call to unknown function " .. tostring(call.name))
+        local fn = self.funcs[call.name]
+        if not fn then
+            self:fail("Call to unknown function " .. tostring(call.name))
+            return
+        end
         params = fn.args
 
         instr = {
@@ -622,7 +638,10 @@ function IR:assignment(s)
 end
 
 function IR:ifStatement(s)
-    local always = constantBool(s.expression)
+    local always
+    if s.expression.kind == KINDS.LITERAL_BOOL then
+        always = s.expression.value == "true"
+    end
 
     if always == false then
         return
@@ -639,7 +658,10 @@ function IR:ifStatement(s)
 end
 
 function IR:whileStatement(s)
-    local always = constantBool(s.expression)
+    local always
+    if s.expression.kind == KINDS.LITERAL_BOOL then
+        always = s.expression.value == "true"
+    end
 
     if always == false then
         return
@@ -693,7 +715,12 @@ function IR:statement(s)
         })
 
     elseif kind == KINDS.BREAK then
-        self:jump(self.loops[#self.loops] or self:fail("break outside of a loop"))
+        local j = self.loops[#self.loops]
+        if not j then
+            self:fail("break outside of a loop")
+            return
+        end
+        self:jump(j)
 
     elseif kind ~= KINDS.IMPORT then
         self:fail("Unsupported statement " .. tostring(kind))
@@ -756,6 +783,7 @@ function IR:endFunction()
     for _, j in ipairs(self.jumps) do
         if not j.label.index then
             self:fail("Jump to a label that was never placed")
+            return
         end
         j.offset = j.label.index - j.pos
         j.label = nil
@@ -925,7 +953,20 @@ function IR:start(tree)
             self:error("IR generator failed: " .. tostring(err))
         end
     else
-        self.text = text.generate(self:getProgram())
+        local wp = self.text:writeProgram(self:getProgram())
+		self.gtext = wp:getText()
+		if self.text:getFailed() then
+			for i, v in ipairs(self.text:getErrors()) do
+				self.errors[#self.errors + 1] = "IR text: " .. v
+			end
+		end
+		local bp = self.byte:writeProgram(self:getProgram())
+		self.btext = bp:getBytes()
+		if self.byte:getFailed() then
+			for i, v in ipairs(self.byte:getErrors()) do
+				self.errors[#self.errors + 1] = "IR byte: " .. v
+			end
+		end
     end
 
     self.done = true
@@ -958,12 +999,14 @@ function IR:getProgram()
         kind = IRKINDS.PROGRAM,
         imports = self.imports,
         globals = self.globals,
-        body = self.program
+        body = self.program,
+		text = self.gtext,
+		bytecode = self.btext,
     }
 end
 
 function IR:getText()
-    return self.text
+    return self.gtext
 end
 
 return _M

@@ -48,6 +48,7 @@ local tokens = {
     TYPE_BOOL = "TYPE_BOOL",
     TYPE_STRING = "TYPE_STRING",
     TYPE_LIST = "TYPE_LIST",
+	TYPE_OPAQUE = "TYPE_OPAQUE",
 
     FUNCTION = "FUNCTION",
     WHILE = "WHILE",
@@ -174,6 +175,9 @@ local matches = {
     }, {
         str = "List",
         type = tokens.TYPE_LIST
+    }, {
+        str = "opaque",
+        type = tokens.TYPE_OPAQUE
     }, {
         str = "import",
         type = tokens.IMPORT

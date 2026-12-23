@@ -3,6 +3,7 @@ module "main"; // main entry point
 import "io";
 import "prog";
 import "math";
+import "lib";
 
 private function test(): int{
 	return 0;
@@ -13,7 +14,21 @@ public function main(): int{
 	var argc: int = extern.prog.argc();
 	var argv: List<string, 64> = extern.prog.argv();
 
-	extern.io.printFloat(extern.math.pow(1.0, 5.0));
+	var myFloat: float = extern.math.pow(1.0, -5.0);
+
+	extern.io.printFloat(myFloat);
+
+	var pointer: opaque = extern.lib.alloc(16); // allocate 16 bytes
+
+	extern.lib.writeFloat(pointer, 0, myFloat); // index 0
+
+	extern.lib.writeInt(pointer, extern.lib.sizeOfFloat(), argc); // index 8
+
+	var memory: string = extern.lib.getString(pointer);
+
+	extern.io.printString(memory);
+
+	extern.lib.free(pointer);
 
 	var i: int = 0;
 	while(i < argc){

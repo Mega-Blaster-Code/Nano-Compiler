@@ -17,6 +17,7 @@ local INT = scalar(KINDS.TYPE_INT)
 local FLOAT = scalar(KINDS.TYPE_FLOAT)
 local STRING = scalar(KINDS.TYPE_STRING)
 local BOOL = scalar(KINDS.TYPE_BOOL)
+local OPAQUE = scalar(KINDS.TYPE_OPAQUE)
 
 local function list(element, maxSize)
     return {
@@ -72,50 +73,6 @@ end
 local inspect = require("C_inspect")
 print(inspect(math))
 
---[[
-
-floor
-ceil
-sqrt
-
-asin
-sin
-sinh
-
-acos
-cos
-cosh
-
-atan
-atan2
-tan
-tanh
-
-rad
-deg
-
-inf
-maxInt
-minInt
-
-exp
-log
-log10
-pow
-
-
-absFloat
-absInt
-minFloat
-minInt
-maxFloat
-maxInt
-
-PI
-E
-
-]]
-
 _M.define("math", "floor", {{"value", FLOAT}}, FLOAT)
 _M.define("math", "ceil", {{"value", FLOAT}}, FLOAT)
 _M.define("math", "sqrt", {{"value", FLOAT}}, FLOAT)
@@ -155,9 +112,6 @@ _M.define("math", "maxInt", {{"a", INT}, {"b", INT}}, INT)
 _M.define("math", "PI", {}, FLOAT)
 _M.define("math", "E", {}, FLOAT)
 
-
-
-
 _M.define("io", "printInt", {{"value", INT}}, INT)
 _M.define("io", "printFloat", {{"value", FLOAT}}, INT)
 _M.define("io", "printString", {{"value", STRING}}, INT)
@@ -165,5 +119,18 @@ _M.define("io", "printBool", {{"value", BOOL}}, INT)
 
 _M.define("prog", "argc", {}, INT)
 _M.define("prog", "argv", {}, list(STRING, -1))
+_M.define("prog", "exit", {{"code", INT}})
+
+_M.define("lib", "alloc", {{"size", INT}}, OPAQUE)
+_M.define("lib", "free", {{"pointer", OPAQUE}}, INT)
+_M.define("lib", "sizeOfFloat", {}, INT) -- 8 bytes
+_M.define("lib", "sizeOfInt", {}, INT) -- 8 bytes
+_M.define("lib", "sizeOfString", {{"str", STRING}}, INT) -- size of string in bytes
+_M.define("lib", "sizeOfBool", {}, INT) -- 1 byte
+_M.define("lib", "writeFloat", {{"opaque", OPAQUE}, {"index", INT}, {"value", FLOAT}}, INT) -- 8 bytes
+_M.define("lib", "writeInt", {{"opaque", OPAQUE}, {"index", INT}, {"value", INT}}, INT) -- 8 bytes
+_M.define("lib", "writeString", {{"opaque", OPAQUE}, {"index", INT}, {"value", STRING}}, INT) -- 1 char = 1 byte
+_M.define("lib", "writeBool", {{"opaque", OPAQUE}, {"index", INT}, {"value", BOOL}}, INT) -- 1 byte
+_M.define("lib", "getString", {{"opaque", OPAQUE}}, STRING)
 
 return _M

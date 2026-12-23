@@ -22,7 +22,8 @@ if compiler:getFailed() then
     end
 else
 	local program = compiler:getProgram()
-    print(cnano.IRtext.generate(program))
+    print(inspect(program))
+	print(program.text)
 end
 
 for k, v in ipairs(compiler:getWarns()) do

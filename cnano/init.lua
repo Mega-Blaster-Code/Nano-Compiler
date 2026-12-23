@@ -1,3 +1,5 @@
+-- made by Mega-Blaster-Code 2026
+
 local path = ...
 
 local file2io = require("cnano.file2io")
@@ -29,8 +31,9 @@ local semantic = require(path .. ".semantic.basic")
 local linker = require(path .. ".linker.rawast")
 
 _M.IRkinds = require(path .. ".IRkinds")
-local IR = require(path .. ".IR.generator")
 _M.IRtext = require(path .. ".IR.text")
+_M.IRbytecode = require(path .. ".IR.bytecode")
+local IR = require(path .. ".IR.generator")
 
 local emiter = require(path .. ".emiter.emiter")
 
@@ -276,6 +279,7 @@ function compiler:tickIR()
         for i, v in ipairs(ir:getWarns()) do
             self.warns[#self.warns + 1] = v
         end
+
         if ir:getFailed() then
             self:fail(ir:getErrors())
         else
@@ -323,7 +327,6 @@ function compiler:getLinkedResult()
     return self.linked
 end
 
--- the IR as text (starts with $nano$)
 function compiler:getIRText()
     return self.irText
 end

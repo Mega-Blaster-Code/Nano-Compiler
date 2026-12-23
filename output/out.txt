@@ -35,8 +35,399 @@
   type = <function 29>,
   ult = <function 30>
 }
+{
+  body = { {
+      body = { {
+          kind = "PUSH",
+          pos = 1,
+          value = {
+            kind = "LITERAL_INT",
+            value = "0"
+          }
+        }, {
+          kind = "RETURN",
+          pos = 2
+        } },
+      kind = "FUNCTION",
+      name = "test",
+      params = 0,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    }, {
+      body = { {
+          kind = "CALL",
+          name = "test",
+          pos = 1
+        }, {
+          kind = "POP",
+          pos = 2
+        }, {
+          dest = <1>{
+            global = false,
+            id = 1,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_INT"
+            }
+          },
+          init = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "DECLARE",
+          pos = 3
+        }, {
+          kind = "EXCALL",
+          module = "prog",
+          name = "argc",
+          pos = 4
+        }, {
+          dest = <table 1>,
+          kind = "POP",
+          pos = 5
+        }, {
+          dest = <2>{
+            global = false,
+            id = 2,
+            kind = "REGISTER",
+            type = {
+              maxSize = 64,
+              node = <3>{
+                node = {},
+                type = "TYPE_STRING"
+              },
+              type = "VAR_LIST_TYPE"
+            }
+          },
+          init = {
+            kind = "LITERAL_LIST",
+            values = { {
+                kind = "LITERAL_STRING",
+                value = ""
+              } }
+          },
+          kind = "DECLARE",
+          pos = 6
+        }, {
+          kind = "EXCALL",
+          module = "prog",
+          name = "argv",
+          pos = 7
+        }, {
+          dest = <table 2>,
+          kind = "POP",
+          pos = 8
+        }, {
+          dest = <4>{
+            global = false,
+            id = 3,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_FLOAT"
+            }
+          },
+          init = {
+            kind = "LITERAL_FLOAT",
+            value = "0.0"
+          },
+          kind = "DECLARE",
+          pos = 9
+        }, {
+          kind = "PUSH",
+          pos = 10,
+          value = {
+            kind = "LITERAL_FLOAT",
+            value = "1.0"
+          }
+        }, {
+          kind = "PUSH",
+          pos = 11,
+          value = {
+            kind = "LITERAL_FLOAT",
+            value = "-5.0"
+          }
+        }, {
+          kind = "EXCALL",
+          module = "math",
+          name = "pow",
+          pos = 12
+        }, {
+          dest = <table 4>,
+          kind = "POP",
+          pos = 13
+        }, {
+          kind = "PUSH",
+          pos = 14,
+          value = <table 4>
+        }, {
+          kind = "EXCALL",
+          module = "io",
+          name = "printFloat",
+          pos = 15
+        }, {
+          kind = "POP",
+          pos = 16
+        }, {
+          dest = <5>{
+            global = false,
+            id = 4,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_OPAQUE"
+            }
+          },
+          init = {
+            kind = "LITERAL_OPAQUE",
+            values = "%opaque%"
+          },
+          kind = "DECLARE",
+          pos = 17
+        }, {
+          kind = "PUSH",
+          pos = 18,
+          value = {
+            kind = "LITERAL_INT",
+            value = "16"
+          }
+        }, {
+          kind = "EXCALL",
+          module = "lib",
+          name = "alloc",
+          pos = 19
+        }, {
+          dest = <table 5>,
+          kind = "POP",
+          pos = 20
+        }, {
+          kind = "PUSH",
+          pos = 21,
+          value = <table 5>
+        }, {
+          kind = "PUSH",
+          pos = 22,
+          value = {
+            kind = "LITERAL_INT",
+            value = "0"
+          }
+        }, {
+          kind = "PUSH",
+          pos = 23,
+          value = <table 4>
+        }, {
+          kind = "EXCALL",
+          module = "lib",
+          name = "writeFloat",
+          pos = 24
+        }, {
+          kind = "POP",
+          pos = 25
+        }, {
+          kind = "PUSH",
+          pos = 26,
+          value = <table 5>
+        }, {
+          dest = <6>{
+            global = false,
+            id = 5,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_INT"
+            }
+          },
+          init = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "DECLARE",
+          pos = 27
+        }, {
+          kind = "EXCALL",
+          module = "lib",
+          name = "sizeOfFloat",
+          pos = 28
+        }, {
+          dest = <table 6>,
+          kind = "POP",
+          pos = 29
+        }, {
+          kind = "PUSH",
+          pos = 30,
+          value = <table 6>
+        }, {
+          kind = "PUSH",
+          pos = 31,
+          value = <table 1>
+        }, {
+          kind = "EXCALL",
+          module = "lib",
+          name = "writeInt",
+          pos = 32
+        }, {
+          kind = "POP",
+          pos = 33
+        }, {
+          dest = <7>{
+            global = false,
+            id = 6,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_STRING"
+            }
+          },
+          init = {
+            kind = "LITERAL_STRING",
+            value = ""
+          },
+          kind = "DECLARE",
+          pos = 34
+        }, {
+          kind = "PUSH",
+          pos = 35,
+          value = <table 5>
+        }, {
+          kind = "EXCALL",
+          module = "lib",
+          name = "getString",
+          pos = 36
+        }, {
+          dest = <table 7>,
+          kind = "POP",
+          pos = 37
+        }, {
+          kind = "PUSH",
+          pos = 38,
+          value = <table 7>
+        }, {
+          kind = "EXCALL",
+          module = "io",
+          name = "printString",
+          pos = 39
+        }, {
+          kind = "POP",
+          pos = 40
+        }, {
+          kind = "PUSH",
+          pos = 41,
+          value = <table 5>
+        }, {
+          kind = "EXCALL",
+          module = "lib",
+          name = "free",
+          pos = 42
+        }, {
+          kind = "POP",
+          pos = 43
+        }, {
+          dest = <8>{
+            global = false,
+            id = 7,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_INT"
+            }
+          },
+          init = {
+            kind = "LITERAL_INT",
+            value = "0"
+          },
+          kind = "DECLARE",
+          pos = 44
+        }, {
+          declare = true,
+          dest = <9>{
+            global = false,
+            id = 8,
+            kind = "REGISTER",
+            type = {
+              node = {},
+              type = "TYPE_BOOL"
+            }
+          },
+          kind = "BINARY",
+          left = <table 8>,
+          op = "<",
+          pos = 45,
+          right = <table 1>
+        }, {
+          cond = <table 9>,
+          kind = "JIF",
+          offset = 7,
+          pos = 46
+        }, {
+          declare = true,
+          dest = <10>{
+            global = false,
+            id = 9,
+            kind = "REGISTER",
+            type = <table 3>
+          },
+          index = <table 8>,
+          kind = "INDEX",
+          list = <table 2>,
+          pos = 47
+        }, {
+          kind = "PUSH",
+          pos = 48,
+          value = <table 10>
+        }, {
+          kind = "EXCALL",
+          module = "io",
+          name = "printString",
+          pos = 49
+        }, {
+          kind = "POP",
+          pos = 50
+        }, {
+          declare = false,
+          dest = <table 8>,
+          kind = "BINARY",
+          left = <table 8>,
+          op = "+",
+          pos = 51,
+          right = {
+            kind = "LITERAL_INT",
+            value = "1"
+          }
+        }, {
+          kind = "JMP",
+          offset = -7,
+          pos = 52
+        }, {
+          kind = "PUSH",
+          pos = 53,
+          value = {
+            kind = "LITERAL_INT",
+            value = "0"
+          }
+        }, {
+          kind = "RETURN",
+          pos = 54
+        } },
+      kind = "FUNCTION",
+      name = "main",
+      params = 0,
+      type = {
+        node = {},
+        type = "TYPE_INT"
+      }
+    } },
+  bytecode = "$nano$\1\24\0\0\0\4\2\0\0\0io\4\3\0\0\0lib\4\4\0\0\0math\4\4\0\0\0prog\4\4\0\0\0test\1\0\0\0\0\4\4\0\0\0main\4\4\0\0\0argc\4\0\0\0\0\4\4\0\0\0argv\2\0\0\0\0\0\0\0\0\2\0\0\0\0\0\0ð?\2\0\0\0\0\0\0\20À\4\3\0\0\0pow\4\n\0\0\0printFloat\1\16\0\0\0\4\5\0\0\0alloc\4\n\0\0\0writeFloat\4\v\0\0\0sizeOfFloat\4\b\0\0\0writeInt\4\t\0\0\0getString\4\v\0\0\0printString\4\4\0\0\0free\1\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\2\0\0\0\3\0\0\0\0\0\0\0\2\0\0\0\4\0\0\0\0\0\0\0\2\0\0\0002\3\5\0\0\0B\6\0\0\0\0\0\0\0006\0\0\0@\0\0\0\0003\0\1\1\1\1\0\0\0\3\5\0\0\0A\3\0\0\0\a\0\0\0003\1\1\0\0\0\1\6\4@\0\0\0\1\2\0\0\0\5\1\0\0\0\3\b\0\0\0A\3\0\0\0\t\0\0\0003\1\2\0\0\0\1\2\1\3\0\0\0\3\n\0\0\0002\3\v\0\0\0002\3\f\0\0\0A\2\0\0\0\r\0\0\0003\1\3\0\0\0002\1\3\0\0\0A\0\0\0\0\14\0\0\0003\0\1\5\1\4\0\0\0\0042\3\15\0\0\0A\1\0\0\0\16\0\0\0003\1\4\0\0\0002\1\4\0\0\0002\3\5\0\0\0002\1\3\0\0\0A\1\0\0\0\17\0\0\0003\0002\1\4\0\0\0\1\1\1\5\0\0\0\3\5\0\0\0A\1\0\0\0\18\0\0\0003\1\5\0\0\0002\1\5\0\0\0002\1\1\0\0\0A\1\0\0\0\19\0\0\0003\0\1\4\1\6\0\0\0\3\b\0\0\0002\1\4\0\0\0A\1\0\0\0\20\0\0\0003\1\6\0\0\0002\1\6\0\0\0A\0\0\0\0\21\0\0\0003\0002\1\4\0\0\0A\1\0\0\0\22\0\0\0003\0\1\1\1\a\0\0\0\3\5\0\0\0\23\1\3\1\b\0\0\0\1\a\0\0\0\1\1\0\0\0D\1\b\0\0\0\a\0\0\0000\1\4\1\t\0\0\0\1\2\0\0\0\1\a\0\0\0002\1\t\0\0\0A\0\0\0\0\21\0\0\0003\0\16\0\1\a\0\0\0\1\a\0\0\0\3\23\0\0\0Cùÿÿÿ2\3\5\0\0\0B",
+  globals = {},
+  imports = { "io", "lib", "math", "prog" },
+  kind = "PROGRAM",
+  text = '$nano$\nimport io;\nimport lib;\nimport math;\nimport prog;\nfn test 0;\npush 0;\nreturn;\nfn main 0;\ncall test;\npop void;\n%r1 int 0;\nexcall prog argc;\npop %r1;\n%r2 List<string, 64> [""];\nexcall prog argv;\npop %r2;\n%r3 float 0.0;\npush 1.0;\npush -5.0;\nexcall math pow;\npop %r3;\npush %r3;\nexcall io printFloat;\npop void;\n%r4 opaque %opaque%;\npush 16;\nexcall lib alloc;\npop %r4;\npush %r4;\npush 0;\npush %r3;\nexcall lib writeFloat;\npop void;\npush %r4;\n%r5 int 0;\nexcall lib sizeOfFloat;\npop %r5;\npush %r5;\npush %r1;\nexcall lib writeInt;\npop void;\n%r6 string "";\npush %r4;\nexcall lib getString;\npop %r6;\npush %r6;\nexcall io printString;\npop void;\npush %r4;\nexcall lib free;\npop void;\n%r7 int 0;\n%r8 bool %r7 < %r1;\njif %r8 +7;\n%r9 string index %r2 %r7;\npush %r9;\nexcall io printString;\npop void;\nadd %r7 %r7 1;\njmp -7;\npush 0;\nreturn;\n'
+}
 $nano$
 import io;
+import lib;
 import math;
 import prog;
 fn test 0;
@@ -53,20 +444,47 @@ excall prog argv;
 pop %r2;
 %r3 float 0.0;
 push 1.0;
-push 5.0;
+push -5.0;
 excall math pow;
 pop %r3;
 push %r3;
 excall io printFloat;
 pop void;
-%r4 int 0;
-%r5 bool %r4 < %r1;
-jif %r5 +7;
-%r6 string index %r2 %r4;
+%r4 opaque %opaque%;
+push 16;
+excall lib alloc;
+pop %r4;
+push %r4;
+push 0;
+push %r3;
+excall lib writeFloat;
+pop void;
+push %r4;
+%r5 int 0;
+excall lib sizeOfFloat;
+pop %r5;
+push %r5;
+push %r1;
+excall lib writeInt;
+pop void;
+%r6 string "";
+push %r4;
+excall lib getString;
+pop %r6;
 push %r6;
 excall io printString;
 pop void;
-add %r4 %r4 1;
+push %r4;
+excall lib free;
+pop void;
+%r7 int 0;
+%r8 bool %r7 < %r1;
+jif %r8 +7;
+%r9 string index %r2 %r7;
+push %r9;
+excall io printString;
+pop void;
+add %r7 %r7 1;
 jmp -7;
 push 0;
 return;
