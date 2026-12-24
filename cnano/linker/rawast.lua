@@ -83,6 +83,8 @@ function linker:rewrite(node)
 
         node.kind = KINDS.FUNCTION_CALL
         node.name = resolved.mangled_name
+		node.exposed = resolved.exposed
+		node.private = resolved.private
         node.builtin = resolved.builtin
         node.module = nil
         node.resolved = nil
@@ -189,6 +191,7 @@ function linker:emit(tree, root)
 end
 
 function linker:start(tree)
+	
     for _, instr in ipairs(tree.body or {}) do
         if instr.kind == KINDS.IMPORT then
             local mod = self.semantic.modules[instr.module]

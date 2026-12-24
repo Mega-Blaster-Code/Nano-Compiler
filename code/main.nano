@@ -1,50 +1,24 @@
-module "main"; // main entry point
-
+module "main";
 import "io";
-import "dynamic";
 import "str";
-
-public extern function add(a: int, b: int): int{
-	return a + b;
-}
+import "dynamic";
+import "simple";
 
 public function main(): int{
-	var dy: Dynamic<Dynamic<int>> = {{add(1, 2)}};
-	io.printInt(add(5, 5));
+	simple.do_something(1);
+	
+	var l: List<int, 3> = [1, 2, 3];
+	l[0] = 10;
+	io.printInt(l[0] + l[2]); // 13
 	io.printNewLine();
 
-	dynamic.poke(dy, 1, {5, 2, 3});
-	var ls: Dynamic<int> = dynamic.peek(dy, 1);
-	var value: int = dynamic.peek(ls, 1);
-	io.printInt(value);
-
-	var fromsplit: Dynamic<string> = str.split("this is a test !", " ");
-
-	var size: int = dynamic.capacity(fromsplit);
-
-	io.printNewLine();
-	io.printString("Size of my dynamic list: ");
-	io.printInt(size);
+	var parts: Dynamic<string> = str.split("on,off,auto", ",");
+	io.printString(dynamic.peek(parts, 1)); // off
 	io.printNewLine();
 
-	var i = 0;
-	while(i < size){
-		io.printString(dynamic.peek(fromsplit, i));
-		io.printNewLine();
-		i = i + 1;
-	}
-
-	io.printString(dynamic.peek(fromsplit, 9));
+	var d: Dynamic<int> = {1, 2};
+	dynamic.poke(d, 4, 7);  // grows to fit index 4
+	io.printInt(dynamic.capacity(d)); // 5
 	io.printNewLine();
-
-	size = dynamic.capacity(fromsplit);
-	io.printString("Size of my dynamic list: ");
-	io.printInt(size);
-	io.printNewLine();
-
-	dynamic.poke(ls, 0, dynamic.peek(ls, 1) + 10);
-	io.printInt(dynamic.peek(dynamic.peek(dy, 1), 0)); // expected: 12
-	io.printNewLine();
-
 	return 0;
 }

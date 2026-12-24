@@ -36,17 +36,6 @@ local function __nano_dynamic_new(tbl)
 	f.size = #tbl;
 	return f;
 end;
-local function __nano_dynamic_poke(dynamic, index, value)
-	local size = dynamic.size;
-	index = index + 1;
-	if index > size then
-		for i = (size + 1), index do
-			dynamic[i] = dynamic[size];
-		end;
-		dynamic.size = index;
-	end;
-	dynamic[index] = value;
-end;
 local function __nano_dynamic_peek(dynamic, index)
 	local size = dynamic.size;
 	index = index + 1;
@@ -58,9 +47,32 @@ local function __nano_dynamic_peek(dynamic, index)
 	end;
 	return dynamic[index];
 end;
+local function __nano_dynamic_poke(dynamic, index, value)
+	local size = dynamic.size;
+	index = index + 1;
+	if index > size then
+		for i = (size + 1), index do
+			dynamic[i] = dynamic[size];
+		end;
+		dynamic.size = index;
+	end;
+	dynamic[index] = value;
+end;
 local function __nano_dynamic_capacity(dynamic)
 	local size = dynamic.size;
 	return size;
+end;
+local function __nano_io_printInt(value)
+	io.stdout:write(value)
+	return 0;
+end;
+local function __nano_io_printNewLine()
+	io.stdout:write("\n")
+	return 0;
+end;
+local function __nano_io_printString(value)
+	io.stdout:write(value)
+	return 0;
 end;
 local function __nano_str_split(str, delim)
 	local result = {};
@@ -84,59 +96,29 @@ local function __nano_str_split(str, delim)
 	;
 	return f;
 end;
-local function __nano_io_printInt(value)
-	io.stdout:write(value)
-	return 0;
-end;
-local function __nano_io_printNewLine()
-	io.stdout:write("\n")
-	return 0;
-end;
-local function __nano_io_printString(value)
-	io.stdout:write(value)
-	return 0;
-end;
 local _M = {extern = {}};
-function _M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI(a, b)
-	return (a + b);
+local function aMhidGtkQlaGrahR_do_something_nBKBEwYapdARInvz(x)
+	return (x + 2);
 	
 end;
 function _M.main()
-	local dy = __nano_dynamic_new({__nano_dynamic_new({_M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI(1, 2)})});
-	__nano_io_printInt(_M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI(5, 5));
+	aMhidGtkQlaGrahR_do_something_nBKBEwYapdARInvz(1);
+	local l = {1, 2, 3};
+	l[0 + 1 ] = 10;
+	__nano_io_printInt((l[0 + 1 ] + l[2 + 1 ]));
 	__nano_io_printNewLine();
-	__nano_dynamic_poke(dy, 1, __nano_dynamic_new({5, 2, 3}));
-	local ls = __nano_dynamic_peek(dy, 1);
-	local value = __nano_dynamic_peek(ls, 1);
-	__nano_io_printInt(value);
-	local fromsplit = __nano_str_split("this is a test !", " ");
-	local size = __nano_dynamic_capacity(fromsplit);
+	local parts = __nano_str_split("on,off,auto", ",");
+	__nano_io_printString(__nano_dynamic_peek(parts, 1));
 	__nano_io_printNewLine();
-	__nano_io_printString("Size of my dynamic list: ");
-	__nano_io_printInt(size);
-	__nano_io_printNewLine();
-	local i = 0;
-	while (i < size) do
-		__nano_io_printString(__nano_dynamic_peek(fromsplit, i));
-		__nano_io_printNewLine();
-		i = (i + 1);
-		
-	end;
-	__nano_io_printString(__nano_dynamic_peek(fromsplit, 9));
-	__nano_io_printNewLine();
-	size = __nano_dynamic_capacity(fromsplit);
-	__nano_io_printString("Size of my dynamic list: ");
-	__nano_io_printInt(size);
-	__nano_io_printNewLine();
-	__nano_dynamic_poke(ls, 0, (__nano_dynamic_peek(ls, 1) + 10));
-	__nano_io_printInt(__nano_dynamic_peek(__nano_dynamic_peek(dy, 1), 0));
+	local d = __nano_dynamic_new({1, 2});
+	__nano_dynamic_poke(d, 4, 7);
+	__nano_io_printInt(__nano_dynamic_capacity(d));
 	__nano_io_printNewLine();
 	return 0;
 	
 end;
 function _M.call(name, ...)
 	local nameToMangled = {};
-	nameToMangled["add"] = _M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI;
 	nameToMangled["main"] = _M.main;
 	local func = nameToMangled[name];
 	if not func then

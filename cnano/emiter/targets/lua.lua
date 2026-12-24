@@ -4,6 +4,11 @@ local color8 = cnano.color8
 local KINDS = cnano.ASTkinds
 local _M = {}
 
+local function isModuleFunction(self, branch)
+    local isExternalModule = branch.module and branch.module ~= self.ast.module.name
+    return not isExternalModule and not branch.private and (branch.name == "main" or branch.exposed)
+end
+
 local function buildFunction(self, name, args, body)
     self:write("local function " .. name .. "(" .. (args or "") .. ")")
     self:openScope()
@@ -992,20 +997,23 @@ function _M.functionDeclaration(self, branch)
     local name = branch.name
 
     local fa = _M.functionArguments(self, args)
+    local pre = ""
 
-	local pre = ""
+    local isExternalModule = branch.module and branch.module ~= self.ast.module.name
 
-	if not branch.private then
-		if not branch.builtin then
-			pre = "_M."
-		end
-	else
-		if branch.exposed then
-			pre = "_M."
-		end	
-	end
+    if not isExternalModule then
+        if not branch.private then
+            if not branch.builtin then
+                pre = "_M."
+            end
+        else
+            if branch.exposed then
+                pre = "_M."
+            end
+        end
+    end
 
-    if not branch.private and (name == "main" or branch.exposed) then
+    if not branch.private and (name == "main" or branch.exposed) and not isExternalModule then
         self:write("function " .. pre .. name)
     else
         self:write("local function " .. name)
@@ -1077,27 +1085,21 @@ function _M._while(self, branch)
 end
 
 function _M.functionCall(self, branch, write)
-    local name = branch.name
-	local pre = ""
-	if not branch.private then
-		if not branch.builtin then
-			pre = "_M."
-		end
-	else
-		if branch.exposed then
-			pre = "_M.extern."
-		end	
-	end
+    local pre = self.moduleFunctions[branch.name] and "_M." or ""
+
     local f = {}
-    for i, v in ipairs(branch.args) do
+    for _, v in ipairs(branch.args) do
         f[#f + 1] = _M.expression(self, v.expression)
     end
-    if not write then
-        self:write(pre .. name .. "(" .. table.concat(f, ", ") .. ")")
-        self:newLine(true, ";")
-    else
-        return pre .. name .. "(" .. table.concat(f, ", ") .. ")"
+
+    local call = pre .. branch.name .. "(" .. table.concat(f, ", ") .. ")"
+
+    if write then
+        return call
     end
+
+    self:write(call)
+    self:newLine(true, ";")
 end
 
 function _M._break(self, branch)
@@ -1137,13 +1139,13 @@ function _M.getModuleFunctionName(self, mangled_name)
     return "<error>"
 end
 
-function _M.getModuleFunctionMangledName(self, name)
-    for i, functions in ipairs(self.ast.externs) do
-        if functions.name == name then
-            return functions.mangled_name
+function _M.getModuleFunctionMangledName(self, name, module)
+    for _, func in ipairs(self.ast.externs) do
+        if func.name == name and func.module == module then
+            return func.mangled_name
         end
     end
-    self:error("Failed to get function name \"" .. name .. "\"")
+    self:error("Failed to get function name \"" .. module .. "." .. name .. "\"")
     return "<error>"
 end
 
@@ -1151,59 +1153,72 @@ function _M.loadModules(self)
     if modules.__init then
         modules.__init(self)
     end
-    for k, v in pairs(self.ast.module.requirements) do
-        if modules[k] and modules[k].__init then
-            modules[k].__init(self)
-        end
-        for i, func in ipairs(v) do
-            local f = modules[k]
-            if f then
-                f = f[func]
-                if not f then
+
+    local requirements = self.ast.module.requirements
+
+    local names = {}
+    for k in pairs(requirements) do
+        names[#names + 1] = k
+    end
+    table.sort(names)
+
+    for _, k in ipairs(names) do
+        local module = modules[k]
+
+        if module then
+            if module.__init then
+                module.__init(self)
+            end
+
+            for _, func in ipairs(requirements[k]) do
+                local build = module[func]
+                if build then
+                    build(self, _M.getModuleFunctionMangledName(self, func, k))
+                else
                     self:error("Failed to load function \"" .. func .. "\" from module \"" .. k .. "\"")
-                    return
                 end
-                local mname = _M.getModuleFunctionMangledName(self, func)
-                f(self, mname)
-            else
-                self:error("unknown module \"" .. k .. "\"")
-                return
             end
         end
     end
 end
 
 function _M.emit(self, ast, program)
+	self.moduleFunctions = {}
+    for _, b in ipairs(ast.body) do
+        if b.kind == KINDS.FUNCTION_DECLARATION and isModuleFunction(self, b) then
+            self.moduleFunctions[b.name] = true
+        end
+    end
     _M.loadModules(self)
     self:write("local _M = {extern = {}}")
     self:newLine(true, ";")
     _M._emit(self, ast)
 
-	self:write("function _M.call(name, ...)")
-	self:openScope()
-	self:newLine(true)
-	self:write("local nameToMangled = {}")
-	self:newLine(true, ";")
-	for k, v in pairs(ast.module.public) do
-		self:write("nameToMangled[\"" .. k .. "\"] = _M." .. v.mangle_name .. "")
-		self:newLine(true, ";")
-	end
-	self:write("local func = nameToMangled[name]")
-	self:newLine(true, ";")
-	self:write("if not func then")
-	self:openScope()
-	self:newLine(true)
-	self:write("return nil, \"the function \" .. name .. \" is not declared in the script\"")
-	self:closeScope()
-	self:newLine(true, ";")
-	self:write("end")
-	self:newLine(true, ";")
-	self:write("return func(...)")
-	self:closeScope()
-	self:newLine(true, ";")
-	self:write("end")
-	self:newLine(true, ";")
-	
+    self:write("function _M.call(name, ...)")
+    self:openScope()
+    self:newLine(true)
+    self:write("local nameToMangled = {}")
+    self:newLine(true, ";")
+    for k, v in pairs(ast.module.public) do
+        self:write("nameToMangled[\"" .. k .. "\"] = _M." .. v.mangle_name .. "")
+        self:newLine(true, ";")
+    end
+    self:write("local func = nameToMangled[name]")
+    self:newLine(true, ";")
+    self:write("if not func then")
+    self:openScope()
+    self:newLine(true)
+    self:write("return nil, \"the function \" .. name .. \" is not declared in the script\"")
+    self:closeScope()
+    self:newLine(true, ";")
+    self:write("end")
+    self:newLine(true, ";")
+    self:write("return func(...)")
+    self:closeScope()
+    self:newLine(true, ";")
+    self:write("end")
+    self:newLine(true, ";")
+
     self:write("return _M")
 end
 

@@ -1,13 +1,4 @@
-3
-10
-2
-Size of my dynamic list: 5
-this
-is
-a
-test
-!
-!
-Size of my dynamic list: 10
-12
+13
+off
+5
 0
