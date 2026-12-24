@@ -58,7 +58,8 @@ local __operand_tags = {
     global = 0x02,
     constant = 0x03,
     opaque = 0x04,
-    list = 0x05
+    list = 0x05,
+	dynamic = 0x06,
 }
 
 local __constant_tags = {
@@ -98,10 +99,6 @@ end
 
 local function packU32(n)
     return spack("<I4", n)
-end
-
-local function packI32(n)
-    return spack("<i4", n)
 end
 
 local function packI64(n)
@@ -239,7 +236,7 @@ function writer:writeOffset(offset)
     end
 
     self:note(string.format("%+d", n))
-    self:pushBack(packI32(n))
+    self:pushBack(packI64(n))
 end
 
 function writer:writeType(type_)
@@ -248,7 +245,7 @@ function writer:writeType(type_)
         return
     end
 
-    if type_.type == KINDS.VAR_LIST_TYPE then
+    if type_.type == KINDS.TYPE_LIST then
         local size = type_.maxSize
 
         if not size or size < 0 then
@@ -265,7 +262,14 @@ function writer:writeType(type_)
         self:note("List")
         self:pushBack(packU8(__list_type_code))
         self:writeType(type_.node)
-        self:pushBack(packI32(n))
+        self:pushBack(packI64(n))
+        return
+    end
+
+	if type_.type == KINDS.TYPE_DYNAMIC then
+        self:note("Dynamic")
+        self:pushBack(packU8(__list_type_code))
+        self:writeType(type_.node)
         return
     end
 
@@ -353,6 +357,16 @@ function writer:writeOperand(operand)
 
         self:note("[" .. #values .. "]")
         self:pushBack(packU8(__operand_tags.list) .. packU32(#values))
+
+        for i = 1, #values do
+            self:writeOperand(values[i])
+        end
+
+    elseif kind == KINDS.LITERAL_DYNAMIC then
+        local values = operand.values or {}
+
+        self:note("{" .. #values .. "}")
+        self:pushBack(packU8(__operand_tags.dynamic) .. packU32(#values))
 
         for i = 1, #values do
             self:writeOperand(values[i])

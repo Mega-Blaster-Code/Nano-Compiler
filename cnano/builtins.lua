@@ -18,12 +18,21 @@ local FLOAT = scalar(KINDS.TYPE_FLOAT)
 local STRING = scalar(KINDS.TYPE_STRING)
 local BOOL = scalar(KINDS.TYPE_BOOL)
 local OPAQUE = scalar(KINDS.TYPE_OPAQUE)
+local GENERIC = scalar(KINDS.TYPE_GENERIC)
+local DYNAMIC = scalar(KINDS.TYPE_DYNAMIC)
 
 local function list(element, maxSize)
     return {
-        type = KINDS.VAR_LIST_TYPE,
+        type = KINDS.TYPE_LIST,
         node = element,
         maxSize = maxSize
+    }
+end
+
+local function dynamic(element)
+    return {
+        type = KINDS.TYPE_DYNAMIC,
+        node = element,
     }
 end
 
@@ -120,6 +129,37 @@ _M.define("prog", "argv", {}, list(STRING, -1))
 _M.define("prog", "exit", {{"code", INT}})
 
 _M.define("compiler", "language", {}, STRING)
+_M.define("vm", "language", {}, STRING)
+
+_M.define("str", "len", {{"str", STRING}}, INT)
+_M.define("str", "find", {{"substr", STRING}, {"str", STRING}}, INT)
+_M.define("str", "equal", {{"str1", STRING}, {"str2", STRING}}, BOOL)
+_M.define("str", "empty", {{"str1", STRING}}, BOOL)
+_M.define("str", "byte", {{"str", STRING}, {"index", INT}}, INT)
+_M.define("str", "char", {{"str", INT}}, STRING)
+_M.define("str", "sub", {{"str", STRING}, {"i", INT}, {"j", INT}}, STRING)
+_M.define("str", "peek", {{"str", STRING}, {"index", INT}}, STRING)
+_M.define("str", "poke", {{"str", STRING}, {"index", INT}, {"char", STRING}}, STRING)
+_M.define("str", "insert", {{"str", STRING}, {"index", INT}, {"char", STRING}}, STRING)
+_M.define("str", "trimLeft", {{"str", STRING}}, STRING)
+_M.define("str", "trimRight", {{"str", STRING}}, STRING)
+_M.define("str", "trim", {{"str", STRING}}, STRING)
+_M.define("str", "upper", {{"str", STRING}}, STRING)
+_M.define("str", "lower", {{"str", STRING}}, STRING)
+_M.define("str", "replace", {{"str", STRING}, {"old", STRING}, {"new", STRING}}, STRING)
+_M.define("str", "replaceFirst", {{"str", STRING}, {"old", STRING}, {"new", STRING}}, STRING)
+_M.define("str", "repeat", {{"str", STRING}, {"amount", INT}}, STRING)
+_M.define("str", "split", {{"str", STRING}, {"delim", STRING}}, dynamic(STRING))
+_M.define("str", "cut", {{"str", STRING}, {"index", STRING}}, list(STRING, 2))
+_M.define("str", "join", {{"str", list(STRING, -1)}, {"sep", STRING}, {"count", INT}}, STRING)
+
+_M.define("dynamic", "poke", {{"ls", DYNAMIC}, {"index", INT}, {"value", GENERIC}}, INT)
+_M.define("dynamic", "peek", {{"ls", DYNAMIC}, {"index", INT}}, GENERIC)
+_M.define("dynamic", "empty", {{"ls", DYNAMIC}}, BOOL)
+_M.define("dynamic", "insert", {{"ls", DYNAMIC}, {"index", INT}, {"value", GENERIC}}, INT)
+_M.define("dynamic", "capacity", {{"ls", DYNAMIC}}, INT)
+_M.define("dynamic", "lenght", {{"ls", DYNAMIC}}, INT)
+_M.define("dynamic", "free", {{"ls", DYNAMIC}}, INT)
 
 _M.define("lib", "alloc", {{"size", INT}}, OPAQUE)
 _M.define("lib", "free", {{"pointer", OPAQUE}}, INT)

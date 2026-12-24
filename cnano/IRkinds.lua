@@ -4,6 +4,7 @@ local _M = {
 
 	REGISTER = "REGISTER",
 
+	DYNAMIC = "DYNAMIC", -- dynamic %r1
 	DECLARE = "DECLARE", -- %r1 int 0;
 	MOVE = "MOVE", -- mov %r1 %r2;
 	BINARY = "BINARY", -- %r1 int %r2 + 1;   add %r1 %r2 1;

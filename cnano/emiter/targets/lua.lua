@@ -1,5 +1,7 @@
 local inspect = require("inspect")
-
+local cnano = require("cnano")
+local color8 = cnano.color8
+local KINDS = cnano.ASTkinds
 local _M = {}
 
 local function buildFunction(self, name, args, body)
@@ -32,6 +34,113 @@ local function buildMath(self, name, args, expression)
 end
 
 local modules = {
+    __init = function(self)
+        buildFunction(self, "__nano_dynamic_new", "tbl", function(self)
+            self:write("local t_to_t = {")
+            self:openScope()
+            self:newLine(true)
+            self:write("[\"string\"] = \"" .. KINDS.TYPE_STRING .. "\",")
+            self:newLine(true)
+            self:write("[\"boolean\"] = \"" .. KINDS.TYPE_BOOL .. "\",")
+            self:closeScope()
+            self:newLine(true)
+            self:write("}")
+            self:newLine(true, ";")
+
+            self:write("if type(tbl) ~= \"table\" then")
+            self:openScope()
+            self:newLine(true)
+            self:write("return tbl")
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("end")
+            self:newLine(true, ";")
+
+            self:write("local f = {")
+            self:openScope()
+            self:newLine(true)
+            self:write("selfType = \"" .. KINDS.TYPE_DYNAMIC .. "\",")
+            self:newLine(true)
+            self:write("inerType = \"" .. KINDS.TYPE_INT .. "\"")
+            self:closeScope()
+            self:newLine(true)
+            self:write("}")
+            self:newLine(true, ";")
+
+            self:write("if tbl.selfType then")
+            self:openScope()
+            self:newLine(true, ";")
+            self:write("f[1] = tbl")
+            self:newLine(true, ";")
+            self:write("f.size = #tbl")
+            self:newLine(true, ";")
+            self:write("f.inerType = tbl.selfType")
+            self:newLine(true, ";")
+            self:write("return f")
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("end")
+            self:newLine(true, ";")
+
+            self:write("local inType = \"null\"")
+            self:newLine(true, ";")
+
+            self:write("for i, item in ipairs(tbl) do")
+            self:openScope()
+            self:newLine(true, ";")
+            self:write("f[i] = item")
+            self:newLine(true, ";")
+            self:write("local itemType = type(item)")
+            self:newLine(true, ";")
+
+            self:write("if itemType == \"number\" then")
+            self:openScope()
+            self:newLine(true, ";")
+
+            self:write("if math.type then")
+            self:openScope()
+            self:newLine(true, ";")
+            self:write("inType = math.type(item) == \"integer\" and \"" .. KINDS.TYPE_INT .. "\" or \"" ..
+                           KINDS.TYPE_FLOAT .. "\"")
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("else")
+            self:openScope()
+            self:newLine(true, ";")
+            self:write("inType = item % 1 == 0 and \"" .. KINDS.TYPE_INT .. "\" or \"" .. KINDS.TYPE_FLOAT .. "\"")
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("end")
+
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("elseif itemType == \"table\" then")
+            self:openScope()
+            self:newLine(true, ";")
+            self:write("inType = item.selfType or \"" .. KINDS.TYPE_LIST .. "\"")
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("else")
+            self:openScope()
+            self:newLine(true, ";")
+            self:write("inType = t_to_t[itemType] or \"" .. KINDS.TYPE_OPAQUE .. "\"")
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("end")
+
+            self:closeScope()
+            self:newLine(true, ";")
+            self:write("end")
+            self:newLine(true, ";")
+
+            self:write("f.inerType = inType")
+            self:newLine(true, ";")
+            self:write("f.size = #tbl")
+            self:newLine(true, ";")
+            self:write("return f")
+        end)
+
+    end,
     io = {
         printString = function(self, name)
             buildCall(self, name, "value", "io.stdout:write(value)")
@@ -170,7 +279,7 @@ local modules = {
     },
     lib = {
         __init = function(self)
-            -- Lua 5.1 usa unpack, Lua 5.2+ usa table.unpack
+
             self:write("local __nano_unpack = table.unpack or unpack")
             self:newLine(true, ";")
 
@@ -483,6 +592,211 @@ local modules = {
                 self:write("return result")
             end)
         end
+    },
+    str = {
+        __init = function(self)
+
+        end,
+
+        len = function(self, name)
+            buildReturn(self, name, "str", "#str")
+        end,
+
+        find = function(self, name)
+            buildFunction(self, name, "str, substr", function(self)
+                self:write("local pos = string.find(str, substr, 1, true)")
+                self:newLine(true, ";")
+                self:write("return (pos or 1) - 1")
+            end)
+        end,
+
+        equal = function(self, name)
+            buildReturn(self, name, "str1, str2", "str1 == str2")
+        end,
+
+        empty = function(self, name)
+            buildReturn(self, name, "str", "#str == 0")
+        end,
+
+        byte = function(self, name)
+            buildReturn(self, name, "str, index", "(string.byte(str, index + 1) or 0)")
+        end,
+
+        char = function(self, name)
+            buildReturn(self, name, "str", "string.char(str)")
+        end,
+
+        sub = function(self, name)
+            buildReturn(self, name, "str, i, j", "string.sub(str, i + 1, j + 1)")
+        end,
+
+        peek = function(self, name)
+            buildReturn(self, name, "str, index", "string.sub(str, index + 1, index + 1)")
+        end,
+
+        poke = function(self, name)
+            buildReturn(self, name, "str, index, char",
+                "string.sub(str, 1, index) .. char .. string.sub(str, index + 2)")
+        end,
+
+        insert = function(self, name)
+            buildReturn(self, name, "str, index, char",
+                "string.sub(str, 1, index) .. char .. string.sub(str, index + 1)")
+        end,
+
+        trimLeft = function(self, name)
+            buildReturn(self, name, "str", "(string.gsub(str, \"^%s+\", \"\"))")
+        end,
+
+        trimRight = function(self, name)
+            buildReturn(self, name, "str", "(string.gsub(str, \"%s+$\", \"\"))")
+        end,
+
+        trim = function(self, name)
+            buildReturn(self, name, "str", "(string.gsub(str, \"^%s*(.-)%s*$\", \"%1\"))")
+        end,
+
+        upper = function(self, name)
+            buildReturn(self, name, "str", "string.upper(str)")
+        end,
+
+        lower = function(self, name)
+            buildReturn(self, name, "str", "string.lower(str)")
+        end,
+
+        replace = function(self, name)
+            buildReturn(self, name, "str, old, new", "(string.gsub(str, old, function() return new end))")
+        end,
+
+        replaceFirst = function(self, name)
+            buildReturn(self, name, "str, old, new", "(string.gsub(str, old, function() return new end, 1))")
+        end,
+
+        ["repeat"] = function(self, name)
+            buildReturn(self, name, "str, amount", "string.rep(str, math.max(0, amount))")
+        end,
+
+        split = function(self, name)
+            buildFunction(self, name, "str, delim", function(self)
+                self:write("local result = {}")
+                self:newLine(true, ";")
+                self:write("if delim == \"\" then")
+                self:openScope()
+                self:newLine(true, ";")
+                self:write("for i = 1, #str do")
+                self:openScope()
+                self:newLine(true, ";")
+                self:write("result[#result + 1] = string.sub(str, i, i)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return result")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("local start = 1")
+                self:newLine(true, ";")
+                self:write("while true do")
+                self:openScope()
+                self:newLine(true, ";")
+                self:write("local pos = string.find(str, delim, start, true)")
+                self:newLine(true, ";")
+                self:write("if not pos then")
+                self:openScope()
+                self:newLine(true, ";")
+                self:write("result[#result + 1] = string.sub(str, start)")
+                self:newLine(true, ";")
+                self:write("break")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("result[#result + 1] = string.sub(str, start, pos - 1)")
+                self:newLine(true, ";")
+                self:write("start = pos + #delim")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("local f = __nano_dynamic_new(result)")
+                self:newLine(true, ";")
+                self:write("print(inspect(f))")
+                self:newLine(true, ";")
+                self:write("return f")
+            end)
+        end,
+
+        cut = function(self, name)
+            buildReturn(self, name, "str, index", "{string.sub(str, 1, index - 1), string.sub(str, index + 1)}")
+        end,
+
+        join = function(self, name)
+            buildReturn(self, name, "str, sep, count", "table.concat(str, sep, 1, count)")
+        end
+    },
+    dynamic = {
+        __init = function(self)
+
+        end,
+        poke = function(self, name)
+            buildFunction(self, name, "dynamic, index, value", function(self)
+                self:write("local size = dynamic.size")
+                self:newLine(true, ";")
+                self:write("index = index + 1")
+                self:newLine(true, ";")
+                self:write("if index > size then")
+                self:openScope()
+                self:newLine(true)
+                self:write("for i = (size + 1), index do")
+                self:openScope()
+                self:newLine(true)
+                self:write("dynamic[i] = dynamic[size]")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("dynamic.size = index")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("dynamic[index] = value")
+            end)
+        end,
+        peek = function(self, name)
+            buildFunction(self, name, "dynamic, index", function(self)
+                self:write("local size = dynamic.size")
+                self:newLine(true, ";")
+                self:write("index = index + 1")
+                self:newLine(true, ";")
+                self:write("if index > size then")
+                self:openScope()
+                self:newLine(true)
+                self:write("for i = (size + 1), index do")
+                self:openScope()
+                self:newLine(true)
+                self:write("dynamic[i] = dynamic[size]")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("dynamic.size = index")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return dynamic[index]")
+            end)
+        end,
+        capacity = function(self, name)
+            buildFunction(self, name, "dynamic", function(self)
+                self:write("local size = dynamic.size")
+                self:newLine(true, ";")
+                self:write("return size")
+            end)
+        end
     }
 }
 
@@ -509,7 +823,7 @@ function _M.typeText(self, type)
         return "<error>"
     end
 
-    if type.type == KINDS.VAR_LIST_TYPE then
+    if type.type == KINDS.TYPE_LIST then
         local size = type.maxSize
 
         if not size or size < 0 then
@@ -517,6 +831,10 @@ function _M.typeText(self, type)
         end
 
         return "List<" .. _M.typeText(self, type.node) .. ", " .. size .. ">"
+    end
+
+    if type.type == KINDS.TYPE_DYNAMIC then
+        return "Dynamic<" .. _M.typeText(self, type.node) .. ">"
     end
 
     local name = __type_to_name[type.type]
@@ -533,12 +851,36 @@ local function isLiteral(kind)
     return kind == KINDS.LITERAL_INT or kind == KINDS.LITERAL_FLOAT or kind == KINDS.LITERAL_BOOL
 end
 
+local function isString(kind)
+    return kind == KINDS.LITERAL_STRING
+end
+
+function _M.sameType(a, b)
+    if not a or not b then
+        return true
+    end
+    if a.type == KINDS.TYPE_EXTERN or b.type == KINDS.TYPE_EXTERN then
+        return true
+    end
+    if a.type ~= b.type then
+        return false
+    end
+    if a.type == KINDS.TYPE_LIST then
+        return _M.sameType(a.node, b.node)
+    end
+
+    if a.type == KINDS.TYPE_DYNAMIC then
+        return _M.sameType(a.node, b.node)
+    end
+    return true
+end
+
 function _M.expression(self, expression)
     if isLiteral(expression.kind) then
         return tostring(expression.value)
     end
 
-    if expression.kind == KINDS.LITERAL_STRING then
+    if isString(expression.kind) then
         return "\"" .. expression.value .. "\""
     end
 
@@ -555,13 +897,39 @@ function _M.expression(self, expression)
         return "{" .. table.concat(f, ", ") .. "}"
     end
 
+    if expression.kind == KINDS.LITERAL_DYNAMIC then
+        local values = expression.values
+        local f = {}
+        for i, v in ipairs(values) do
+            f[#f + 1] = _M.expression(self, v)
+        end
+        return "__nano_dynamic_new({" .. table.concat(f, ", ") .. "})"
+    end
+
     if expression.kind == KINDS.BINARY_EXPRESSION then
         local left = _M.expression(self, expression.left)
         local right = _M.expression(self, expression.right)
         local op = expression.operation
-		if op == "!=" then
-			op = "~="
-		end
+        if op == "!=" then
+            op = "~="
+        end
+
+        local bothString = false
+        if expression.left.type and expression.right.type then
+            local l, r = expression.left.type, expression.right.type
+            if _M.sameType(l, r) and l.type == KINDS.TYPE_STRING then
+                bothString = true
+            end
+        end
+
+        if bothString or isString(expression.left.kind) and isString(expression.right.kind) then
+            io.stderr:write(color8.sfcolor(255, 128, 0) .. "Warning" .. color8.sreset() ..
+                                ": Attempt to perform a binary expression on two strings.\n")
+            io.stderr:write(
+                "In some languages, a string is a pointer, so the expression may behave differently in other languages.\n")
+            io.stderr:write("Use \"extern.str.equal\" as a safer alternative.")
+        end
+
         return "(" .. left .. " " .. op .. " " .. right .. ")"
     end
 
@@ -584,7 +952,7 @@ function _M.expression(self, expression)
 
     if expression.kind == KINDS.UNARY_EXPRESSION then
         local op = expression.operation
-        -- o espaço evita que "- -x" vire um comentário "--x"
+
         return "(" .. op .. " " .. _M.expression(self, expression.expr) .. ")"
     end
 
@@ -595,7 +963,7 @@ end
 function _M.declareVariable(self, branch)
     local name = branch.name
     local expression = _M.expression(self, branch.expression)
-    -- valida o tipo declarado
+
     _M.typeText(self, branch.type)
     self:write("local " .. name)
     self:write(" = " .. tostring(expression))
@@ -626,8 +994,20 @@ function _M.functionDeclaration(self, branch)
 
     local fa = _M.functionArguments(self, args)
 
-    if not branch.private and name == "main" then
-        self:write("function _M." .. name)
+	local pre = ""
+
+	if not branch.private then
+		if not branch.builtin then
+			pre = "_M."
+		end
+	else
+		if branch.exposed then
+			pre = "_M."
+		end	
+	end
+
+    if not branch.private and (name == "main" or branch.exposed) then
+        self:write("function " .. pre .. name)
     else
         self:write("local function " .. name)
     end
@@ -651,8 +1031,7 @@ end
 function _M.functuionReturn(self, branch)
     local expression = _M.expression(self, branch.expression)
 
-    -- "do ... end" permite return no meio de um bloco
-    self:write("do return " .. tostring(expression) .. " end")
+    self:write("return " .. tostring(expression))
     self:newLine(true, ";")
 end
 
@@ -700,15 +1079,25 @@ end
 
 function _M.functionCall(self, branch, write)
     local name = branch.name
+	local pre = ""
+	if not branch.private then
+		if not branch.builtin then
+			pre = "_M."
+		end
+	else
+		if branch.exposed then
+			pre = "_M.extern."
+		end	
+	end
     local f = {}
     for i, v in ipairs(branch.args) do
         f[#f + 1] = _M.expression(self, v.expression)
     end
     if not write then
-        self:write(name .. "(" .. table.concat(f, ", ") .. ")")
+        self:write(pre .. name .. "(" .. table.concat(f, ", ") .. ")")
         self:newLine(true, ";")
     else
-        return name .. "(" .. table.concat(f, ", ") .. ")"
+        return pre .. name .. "(" .. table.concat(f, ", ") .. ")"
     end
 end
 
@@ -760,6 +1149,9 @@ function _M.getModuleFunctionMangledName(self, name)
 end
 
 function _M.loadModules(self)
+    if modules.__init then
+        modules.__init(self)
+    end
     for k, v in pairs(self.ast.module.requirements) do
         if modules[k] and modules[k].__init then
             modules[k].__init(self)
@@ -783,10 +1175,37 @@ function _M.loadModules(self)
 end
 
 function _M.emit(self, ast, program)
+	print(inspect(ast))
     _M.loadModules(self)
-    self:write("local _M = {}")
+    self:write("local _M = {extern = {}}")
     self:newLine(true, ";")
     _M._emit(self, ast)
+
+	self:write("function _M.call(name, ...)")
+	self:openScope()
+	self:newLine(true)
+	self:write("local nameToMangled = {}")
+	self:newLine(true, ";")
+	for k, v in pairs(ast.module.public) do
+		self:write("nameToMangled[\"" .. k .. "\"] = _M." .. v.mangle_name .. "")
+		self:newLine(true, ";")
+	end
+	self:write("local func = nameToMangled[name]")
+	self:newLine(true, ";")
+	self:write("if not func then")
+	self:openScope()
+	self:newLine(true)
+	self:write("return nil, \"the function \" .. name .. \" is not declared in the script\"")
+	self:closeScope()
+	self:newLine(true, ";")
+	self:write("end")
+	self:newLine(true, ";")
+	self:write("return func(...)")
+	self:closeScope()
+	self:newLine(true, ";")
+	self:write("end")
+	self:newLine(true, ";")
+	
     self:write("return _M")
 end
 

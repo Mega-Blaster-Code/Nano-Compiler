@@ -67,6 +67,7 @@ local function buildMessage(self, msg, level)
 end
 
 function IR:error(msg)
+	error(msg)
     self.errors[#self.errors + 1] = buildMessage(self, msg, "ERROR")
 end
 
@@ -86,7 +87,7 @@ local function simple(kind)
 end
 
 local function isList(t)
-    return t and t.type == KINDS.VAR_LIST_TYPE
+    return t and t.type == KINDS.TYPE_LIST
 end
 
 local numeric = {
@@ -129,9 +130,14 @@ local function defaultValue(t)
             kind = KINDS.LITERAL_STRING,
             value = ""
         }
-    elseif kind == KINDS.VAR_LIST_TYPE then
+    elseif kind == KINDS.TYPE_LIST then
         return {
             kind = KINDS.LITERAL_LIST,
+            values = {defaultValue(t.node)}
+        }
+	elseif kind == KINDS.TYPE_DYNAMIC then
+        return {
+            kind = KINDS.LITERAL_DYNAMIC,
             values = {defaultValue(t.node)}
         }
     elseif kind == KINDS.TYPE_OPAQUE then
@@ -259,9 +265,21 @@ function IR:typeOf(e, hint)
             node = (hint and hint.node) or simple(KINDS.TYPE_INT)
         end
         return {
-            type = KINDS.VAR_LIST_TYPE,
+            type = KINDS.TYPE_LIST,
             node = node,
             maxSize = #e.values
+        }
+	elseif kind == KINDS.LITERAL_DYNAMIC then
+        local first = e.values[1]
+        local node
+        if first then
+            node = self:typeOf(first, hint and hint.node)
+        else
+            node = (hint and hint.node) or simple(KINDS.TYPE_INT)
+        end
+        return {
+            type = KINDS.TYPE_DYNAMIC,
+            node = node, 
         }
 
     elseif kind == KINDS.VAR_REF then
@@ -350,6 +368,22 @@ function IR:constant(e)
         }
     end
 
+
+	if kind == KINDS.LITERAL_DYNAMIC then
+        local values = {}
+        for i, v in ipairs(e.values) do
+            local c = self:constant(v)
+            if not c then
+                return nil
+            end
+            values[i] = c
+        end
+        return {
+            kind = KINDS.LITERAL_DYNAMIC,
+            values = values
+        }
+    end
+
     return nil
 end
 
@@ -377,6 +411,13 @@ function IR:value(e, hint)
         end
     end
 
+	if e.kind ~= KINDS.LITERAL_DYNAMIC then
+        local c = self:constant(e)
+        if c then
+            return c
+        end
+    end
+
     if e.kind == KINDS.VAR_REF then
         return self:lookup(e.name)
     end
@@ -390,6 +431,8 @@ function IR:into(dest, new, e)
     local kind = e.kind
 
     if kind == KINDS.LITERAL_LIST then
+        return self:intoList(dest, new, e)
+	elseif kind == KINDS.LITERAL_DYNAMIC then
         return self:intoList(dest, new, e)
 
     elseif kind == KINDS.BINARY_EXPRESSION then
@@ -568,7 +611,7 @@ function IR:callSequence(call)
     end
 
     for i, arg in ipairs(call.args) do
-        local hint = params[i] and params[i].type
+        local hint = arg.resolved_type or (params[i] and params[i].type)
         self:emit({
             kind = IRKINDS.PUSH,
             value = self:value(arg.expression, hint)
@@ -944,7 +987,7 @@ end
 function IR:start(tree)
     tree = tree or self.tree
 
-    local ok, err = pcall(self.generate, self, tree)
+    local ok, err = true, self.generate(self, tree)
 
     if not ok then
         if type(err) == "table" and err.ir then

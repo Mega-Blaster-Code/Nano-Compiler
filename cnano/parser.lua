@@ -14,14 +14,15 @@ do
     TOKENS, MATCHES = INFO.tokens, INFO.matches
 end
 
-local __types = {TOKENS.TYPE_INT, TOKENS.TYPE_FLOAT, TOKENS.TYPE_BOOL, TOKENS.TYPE_STRING, TOKENS.TYPE_LIST, TOKENS.TYPE_OPAQUE}
+local __types = {TOKENS.TYPE_INT, TOKENS.TYPE_FLOAT, TOKENS.TYPE_BOOL, TOKENS.TYPE_STRING, TOKENS.TYPE_LIST,
+                 TOKENS.TYPE_OPAQUE, TOKENS.TYPE_DYNAMIC}
 
 local __name_to_type = {
     ["bool"] = KINDS.TYPE_BOOL,
     ["int"] = KINDS.TYPE_INT,
     ["float"] = KINDS.TYPE_FLOAT,
     ["string"] = KINDS.TYPE_STRING,
-	["opaque"] = KINDS.TYPE_OPAQUE
+    ["opaque"] = KINDS.TYPE_OPAQUE,
 }
 
 local __numbers = {TOKENS.NUMBER_INT, TOKENS.NUMBER_FLOAT}
@@ -61,11 +62,12 @@ function _M.newParser()
         module = {
             name = nil,
             public = {},
+			extern = {},
             requirements = {}
         }
     }
 
-	self.ids = {}
+    self.ids = {}
 
     self.scopes = {self.buffer.body}
 
@@ -79,12 +81,12 @@ function _M.newParser()
 end
 
 function parser:newId()
-	while true do
-		local id = math.random(0, 4294967295)
-		if not self.ids[id] then
-			return id
-		end
-	end
+    while true do
+        local id = math.random(0, 4294967295)
+        if not self.ids[id] then
+            return id
+        end
+    end
 end
 
 function parser:set(tokens, file_path)
@@ -192,6 +194,7 @@ local function buildMessage(self, msg, level, line, column)
 end
 
 function parser:error(msg)
+	--error(msg)
     self.errors[#self.errors + 1] = buildMessage(self, msg, "ERROR")
 end
 
@@ -228,11 +231,11 @@ function parser:defineVar(var)
     local ls = self:getLocalScope()
     ls._vars = ls._vars or {}
     ls._vars[var.name] = var
-	var.id = self:newId()
+    var.id = self:newId()
     ls._vars[var.name]._was_used = {
         used = false,
         line = self.line,
-        column = self.column,
+        column = self.column
     }
 end
 
@@ -246,7 +249,7 @@ function parser:getVar(name)
                 _vars[name]._was_used = _vars[name]._was_used or {}
                 _vars[name]._was_used.used = true
             end
-			
+
             return _vars[name]
         end
     end
@@ -292,7 +295,6 @@ end
 function parser:getFunc(name)
     self._mfuncs = self._mfuncs or {}
     self._funcs = self._funcs or {}
-    -- a call node already carries the mangled name
     return self._funcs[self._mfuncs[name] or name]
 end
 
@@ -448,7 +450,7 @@ function parser:parseCallArguments(fn, extern)
                 elseif not self:compareTypes(param.type, actualType) then
                     self:error("Expected " .. param.type.type .. " received " .. actualType.type .. " on function " ..
                                    fn.name)
-                elseif actualType.type == KINDS.VAR_LIST_TYPE and expression.kind == KINDS.LITERAL_LIST then
+                elseif actualType.type == KINDS.TYPE_LIST and expression.kind == KINDS.LITERAL_LIST then
                     self:checkInitializerType(param.type, expression)
                 end
             end
@@ -500,6 +502,8 @@ function parser:parseCall(extern)
 
     return {
         kind = KINDS.FUNCTION_CALL,
+		private = (fn or {}).private,
+		exposed = (fn or {}).exposed,
         args = args,
         name = name
     }
@@ -539,7 +543,7 @@ function parser:parsePrimary(canAcceptList)
         }
     end
 
-    if self:expect(TOKENS.EXTERN) then
+    if self:expect(TOKENS.NAME) and self:expect(TOKENS.DOT, 1) then
         return self:parseExternCall()
     end
 
@@ -555,12 +559,20 @@ function parser:parsePrimary(canAcceptList)
             local tok = self:consume()
             return {
                 kind = KINDS.LITERAL_INT,
+                type = {
+                    node = {},
+                    type = KINDS.TYPE_INT
+                },
                 value = tok:getString()
             }
         elseif self:expect(TOKENS.NUMBER_FLOAT) then
             local tok = self:consume()
             return {
                 kind = KINDS.LITERAL_FLOAT,
+                type = {
+                    node = {},
+                    type = KINDS.TYPE_FLOAT
+                },
                 value = tok:getString()
             }
         end
@@ -570,6 +582,10 @@ function parser:parsePrimary(canAcceptList)
         local tok = self:consume()
         return {
             kind = KINDS.LITERAL_STRING,
+            type = {
+                node = {},
+                type = KINDS.TYPE_STRING
+            },
             value = tok:getString()
         }
     end
@@ -578,6 +594,10 @@ function parser:parsePrimary(canAcceptList)
         local tok = self:consume()
         return {
             kind = KINDS.LITERAL_BOOL,
+            type = {
+                node = {},
+                type = KINDS.TYPE_BOOL
+            },
             value = tok:getString()
         }
     end
@@ -589,15 +609,18 @@ function parser:parsePrimary(canAcceptList)
 
         local tok = self:consume()
 
-		local var = self:getVar(tok:getString())
-		local id = -1
-		if var then
-			id = var.id
-		end
+        local var = self:getVar(tok:getString())
+        local id = -1
+        local type = ""
+        if var then
+            id = var.id
+            type = var.type
+        end
 
         local node = {
             kind = KINDS.VAR_REF,
-			id = id,
+            id = id,
+            type = type,
             name = tok:getString() -- self:validateName(tok:getString())
         }
 
@@ -630,6 +653,32 @@ function parser:parsePrimary(canAcceptList)
         }
     end
 
+	if self:expect(TOKENS.OPEN_BRACES) then
+        if not canAcceptList then
+            self:error("Can't declare a Dynamic on a generic declaration")
+            return {}
+        end
+        self:consume()
+        local values_of_array = {}
+        while true do
+            if self:expect(TOKENS.CLOSED_BRACES) then
+                break
+            end
+            local expr = self:parseExpression(canAcceptList)
+            values_of_array[#values_of_array + 1] = expr
+            if not self:expect(TOKENS.COMMA) then
+                break
+            end
+            self:consume()
+        end
+        self:Eexpect(TOKENS.CLOSED_BRACES)
+        self:consume()
+        return {
+            kind = KINDS.LITERAL_DYNAMIC,
+            values = values_of_array
+        }
+    end
+
     if self:peek() == nil then
         self:EOFError()
         return
@@ -651,7 +700,7 @@ function parser:parseCast(value)
         [KINDS.TYPE_FLOAT] = true
     }
 
-    if not source or not numeric[source.type] or not numeric[target.type] then
+    if not source or (source.type ~= KINDS.TYPE_EXTERN and not numeric[source.type]) or not numeric[target.type] then
         self:error("Can't cast from " .. tostring(source and source.type) .. " to " .. tostring(target.type))
     end
 
@@ -794,8 +843,8 @@ function parser:checkInitializerType(expected, expression)
     end
 
     if expression.kind == KINDS.LITERAL_LIST then
-        if expected.type ~= KINDS.VAR_LIST_TYPE then
-            self:error("Cannot initialize a non-list type with a list")
+        if expected.type ~= KINDS.TYPE_LIST then
+            self:error("Cannot initialize a non-list type with a list " .. expected.type)
             return false
         end
 
@@ -819,7 +868,6 @@ function parser:checkInitializerType(expected, expression)
         self:error("Failed to evaluate expression type")
         return false
     end
-
     if not self:compareTypes(expected, a) then
         self:error("Expected " .. tostring(expected.type) .. " received " .. tostring(a.type))
         return false
@@ -837,7 +885,14 @@ end
 
 function parser:makeListType(elementType)
     return {
-        type = KINDS.VAR_LIST_TYPE,
+        type = KINDS.TYPE_LIST,
+        node = elementType
+    }
+end
+
+function parser:makeDynamicType(elementType)
+    return {
+        type = KINDS.TYPE_DYNAMIC,
         node = elementType
     }
 end
@@ -865,7 +920,24 @@ function parser:compareTypes(a, b)
         return false
     end
 
-    if ta == KINDS.VAR_LIST_TYPE then
+    if ta == KINDS.TYPE_LIST then
+        local na
+        local nb
+        if type(a) == "table" then
+            na = a.node
+        end
+        if type(b) == "table" then
+            nb = b.node
+        end
+
+        if not na or not nb then
+            return false
+        end
+
+        return self:compareTypes(na, nb)
+    end
+
+	if ta == KINDS.TYPE_DYNAMIC then
         local na
         local nb
         if type(a) == "table" then
@@ -895,13 +967,17 @@ function parser:getArrayIndexType(expression)
     for _, op in ipairs(expression.ops) do
         local indexType = self:getExpressionType(op.index)
 
-        if not indexType or indexType.type ~= KINDS.TYPE_INT then
+        if not indexType or (indexType.type ~= KINDS.TYPE_INT and indexType.type ~= KINDS.TYPE_EXTERN) then
             self:error("List index must be INT")
             return nil
         end
 
-        if _type.type ~= KINDS.VAR_LIST_TYPE then
-            self:error("Indexing a non-list value")
+        if _type.type == KINDS.TYPE_EXTERN then
+            return _type -- semantic work
+        end
+
+        if _type.type ~= KINDS.TYPE_LIST then
+            self:error("Indexing a non-list value " .. _type.type)
             return nil
         end
 
@@ -971,24 +1047,51 @@ function parser:getExpressionType(expression)
         end
 
         if not elementType then
-            return nil
+            return self:makeType(KINDS.TYPE_EXTERN) -- empty: semantic work
         end
 
         return self:makeListType(elementType)
+	elseif kind == KINDS.LITERAL_DYNAMIC then
+        local elementType
+
+        for _, value in ipairs(expression.values) do
+            local currentType = self:getExpressionType(value)
+
+            if not currentType then
+                return nil
+            end
+
+            if elementType and not self:compareTypes(elementType, currentType) then
+                self:error("Incompatible list element types")
+                return nil
+            end
+
+            elementType = elementType or currentType
+        end
+
+        if not elementType then
+            return self:makeType(KINDS.TYPE_EXTERN) -- empty: semantic work
+        end
+
+        return self:makeDynamicType(elementType)
 
     elseif kind == KINDS.UNARY_EXPRESSION then
         local op = expression.operation
         local operand = self:getExpressionType(expression.expr)
 
+        if not operand then
+            return nil
+        end
+
         if op == "!" or op == "not" then
-            if operand.type ~= KINDS.TYPE_BOOL then
+            if operand.type ~= KINDS.TYPE_BOOL and operand.type ~= KINDS.TYPE_EXTERN then
                 self:error("Unary operator '" .. op .. "' requires BOOL")
             end
 
             return self:makeType(KINDS.TYPE_BOOL)
         end
 
-        if operand.type ~= KINDS.TYPE_INT and operand.type ~= KINDS.TYPE_FLOAT then
+        if operand.type ~= KINDS.TYPE_INT and operand.type ~= KINDS.TYPE_FLOAT and operand.type ~= KINDS.TYPE_EXTERN then
             self:error("Unary operator '" .. op .. "' requires a numeric type")
         end
 
@@ -1012,6 +1115,16 @@ function parser:getExpressionType(expression)
             [KINDS.TYPE_INT] = true,
             [KINDS.TYPE_FLOAT] = true
         }
+
+        if leftType == KINDS.TYPE_EXTERN or rightType == KINDS.TYPE_EXTERN then
+            if op == "+" or op == "-" or op == "*" or op == "/" or op == "%" then
+                if op == "/" or leftType == KINDS.TYPE_FLOAT or rightType == KINDS.TYPE_FLOAT then
+                    return self:makeType(KINDS.TYPE_FLOAT)
+                end
+                return self:makeType(KINDS.TYPE_EXTERN)
+            end
+            return self:makeType(KINDS.TYPE_BOOL)
+        end
 
         if op == "and" or op == "or" then
             if leftType ~= KINDS.TYPE_BOOL or rightType ~= KINDS.TYPE_BOOL then
@@ -1092,7 +1205,23 @@ function parser:parseType()
         self:CEexpect(TOKENS.GREATER)
 
         return {
-            type = KINDS.VAR_LIST_TYPE,
+            type = KINDS.TYPE_LIST,
+            node = elementType,
+            maxSize = tonumber(size)
+        }
+    end
+
+	if tok.type == TOKENS.TYPE_DYNAMIC then
+        self:CEexpect(TOKENS.LESS)
+
+        local elementType = self:parseType()
+		
+        local size = 4
+
+        self:CEexpect(TOKENS.GREATER)
+
+        return {
+            type = KINDS.TYPE_DYNAMIC,
             node = elementType,
             maxSize = tonumber(size)
         }
@@ -1136,9 +1265,6 @@ function parser:parseVarDef()
 
         if not tbl.type then
             self:error("Failed to infer variable type")
-        end
-        if tbl.type.type == KINDS.TYPE_EXTERN and not canAcceptList then
-            self:error("Extern calls don't have type on parser")
         end
     else
         self:checkInitializerType(tbl.type, tbl.expression)
@@ -1201,6 +1327,8 @@ function parser:parseFunctionDef()
 
     local private = true
 
+	local exposed = false
+
     if self:expect(TOKENS.PRIVATE) or self:expect(TOKENS.PUBLIC) then
         if self:expect(TOKENS.PUBLIC) then
             private = false
@@ -1208,7 +1336,12 @@ function parser:parseFunctionDef()
         self:consume()
     end
 
-    self:consume()
+	if self:expect(TOKENS.EXTERN) then
+		exposed = true
+        self:consume()
+    end
+
+    self:CEexpect(TOKENS.FUNCTION)
 
     local name = self:CEexpect(TOKENS.NAME):getString()
     self:CEexpect(TOKENS.OPEN_PARENTHESES)
@@ -1224,8 +1357,9 @@ function parser:parseFunctionDef()
         name = name,
         args = args,
         type = fn_type,
+		private = private,
+		exposed = exposed,
         kind = KINDS.FUNCTION_DECLARATION,
-        private = private,
         body = {
             _from_function = {
                 name = name,
@@ -1246,12 +1380,21 @@ function parser:parseFunctionDef()
         }
     end
 
+	if extern then
+		self.buffer.module.extern[name] = {
+			mangle_name = tbl.name,
+            name = name,
+            args = tbl.args,
+            type = tbl.type,
+		}
+	end
+
     return tbl
 end
 
 function parser:checkParseFunctionDef()
     local t = self:Epeek().type
-    if t == TOKENS.FUNCTION or t == TOKENS.PUBLIC or t == TOKENS.PRIVATE then
+    if t == TOKENS.FUNCTION or t == TOKENS.PUBLIC or t == TOKENS.PRIVATE or t == TOKENS.EXTERN then
         return true
     end
     return false
@@ -1267,7 +1410,7 @@ function parser:parseIf()
         return {}
     end
 
-    if type.type ~= KINDS.TYPE_BOOL then
+    if type.type ~= KINDS.TYPE_BOOL and type.type ~= KINDS.TYPE_EXTERN then
 
         self:error("Expression don't evaluate to boolean " .. inspect(type))
         return {}
@@ -1302,7 +1445,7 @@ function parser:parseWhile()
         return {}
     end
 
-    if type.type ~= KINDS.TYPE_BOOL then
+    if type.type ~= KINDS.TYPE_BOOL and type.type ~= KINDS.TYPE_EXTERN then
         self:error("Expression don't evaluate to boolean " .. inspect(type))
         return {}
     end
@@ -1384,19 +1527,23 @@ function parser:getAssignableType(target)
             if op.kind == KINDS.INDEX_FIELD_ACCESS then
                 local indexType = self:getExpressionType(op.index)
 
-                if not indexType or indexType.type ~= KINDS.TYPE_INT then
+                if not indexType or (indexType.type ~= KINDS.TYPE_INT and indexType.type ~= KINDS.TYPE_EXTERN) then
                     self:error("List index must be INT")
                     return nil
                 end
 
-                if _type.type ~= KINDS.VAR_LIST_TYPE then
+                if _type.type == KINDS.TYPE_EXTERN then
+                    return _type -- semantic work
+                end
+
+                if _type.type ~= KINDS.TYPE_LIST then
                     self:error("Indexing a non-list variable")
                     return nil
                 end
 
                 local index = self:getConstantInteger(op.index)
 
-                if index then
+                if index and _type.type ~= KINDS.TYPE_DYNAMIC then
                     if index < 0 or index >= _type.maxSize then
                         self:error(string.format("List index out of bounds. Maximum size: %d, received index: %d",
                             _type.maxSize, index))
@@ -1519,8 +1666,6 @@ function parser:checkParseImport()
 end
 
 function parser:parseExternCall()
-    self:consume()
-    self:CEexpect(TOKENS.DOT)
     local modName = self:CEexpect(TOKENS.NAME):getString()
     self:CEexpect(TOKENS.DOT)
     local tbl = {}
@@ -1570,6 +1715,11 @@ function parser:tick()
     end
 
     local p = self:peek()
+
+	if self:expect(TOKENS.NAME) and self:expect(TOKENS.DOT, 1) then
+        self:pushBack(self:parseExternCall())
+        goto continue_tick
+    end
 
     if self:expect(TOKENS.NAME) and self:expect(TOKENS.OPEN_PARENTHESES, 1) then
         self:pushBack(self:parseCall())
@@ -1660,10 +1810,7 @@ function parser:tick()
         goto continue_tick
     end
 
-    if self:expect(TOKENS.EXTERN) then
-        self:pushBack(self:parseExternCall())
-        goto continue_tick
-    end
+    
 
     if self:expect(TOKENS.MODULE) then
         self:consume()

@@ -94,78 +94,238 @@ function semantic:warn(msg)
     self.warns[#self.warns + 1] = buildMessage(self, msg, "WARNING")
 end
 
-function semantic:sameType(a, b)
-    if not a or not b then
+local numeric = {
+    [KINDS.TYPE_INT] = true,
+    [KINDS.TYPE_FLOAT] = true
+}
+
+local typeNames = {
+    [KINDS.TYPE_INT] = "int",
+    [KINDS.TYPE_FLOAT] = "float",
+    [KINDS.TYPE_BOOL] = "bool",
+    [KINDS.TYPE_STRING] = "string",
+    [KINDS.TYPE_OPAQUE] = "opaque"
+}
+
+local function simple(kind)
+    return {
+        type = kind,
+        node = {}
+    }
+end
+
+local function typeName(t)
+    if not t or not t.type then
+        return "?"
+    end
+    if t.type == KINDS.TYPE_LIST then
+        return "List<" .. typeName(t.node) .. ">"
+    end
+    if t.type == KINDS.TYPE_DYNAMIC then
+        return "Dynamic<" .. typeName(t.node) .. ">"
+    end
+    return typeNames[t.type] or tostring(t.type)
+end
+
+local function isOpen(t)
+    if type(t) ~= "table" or not t.type then
         return true
     end
-    if a.type == KINDS.TYPE_EXTERN or b.type == KINDS.TYPE_EXTERN then
+    if t.type == KINDS.TYPE_EXTERN or t.type == KINDS.TYPE_GENERIC then
+        return true
+    end
+    if t.type == KINDS.TYPE_LIST or t.type == KINDS.TYPE_DYNAMIC then
+        return isOpen(t.node)
+    end
+    return false
+end
+
+function semantic:sameType(a, b)
+
+    if not a or not b or not a.type or not b.type then
         return true
     end
     if a.type ~= b.type then
         return false
     end
-    if a.type == KINDS.VAR_LIST_TYPE then
+    if a.type == KINDS.TYPE_LIST or a.type == KINDS.TYPE_DYNAMIC then
         return self:sameType(a.node, b.node)
     end
     return true
 end
 
-function semantic:check(branch, expected)
-    local kind = branch.kind
-
-    if kind == KINDS.EXTERN_FUNCTION_CALL then
-        local t = self:externCall(branch)
-        if t and expected and not self:sameType(t, expected) then
-            self:error("Type mismatch")
-        end
-
-    elseif kind == KINDS.LITERAL_LIST then
-        for _, v in ipairs(branch.values) do
-            self:check(v, expected and expected.node)
-        end
-
-    elseif kind == KINDS.FUNCTION_CALL then
-        local fn = self.functions[branch.name]
-        for i, arg in ipairs(branch.args or {}) do
-            local p = fn and fn.args[i]
-            self:check(arg.expression, p and p.type)
-        end
-
-    elseif kind == KINDS.BINARY_EXPRESSION then
-        self:check(branch.left)
-        self:check(branch.right)
-
-    elseif kind == KINDS.UNARY_EXPRESSION then
-        self:check(branch.expr)
-
-    elseif kind == KINDS.CAST then
-        self:check(branch.value)
-
-    elseif kind == KINDS.ARRAY_INDEX then
-        self:check(branch.base)
-        for _, op in ipairs(branch.ops) do
-            self:check(op.index)
-        end
+function semantic:expect(actual, expected, context)
+    if actual and expected and not self:sameType(expected, actual) then
+        self:error(context .. ": expected " .. typeName(expected) .. " received " .. typeName(actual))
+        return false
     end
+    return true
 end
 
-function semantic:valueType(value, fallback)
-    local kind = value.kind
-
-    if kind == KINDS.VAR_REF or kind == KINDS.ARRAY_INDEX then
-        return self:targetType(value)
-    elseif kind == KINDS.FUNCTION_CALL then
-        local fn = self.functions[value.name]
-        return fn and fn.type
-    elseif kind == KINDS.CAST then
-        return value.target
+function semantic:inferLiteral(e, expected, containerKind)
+    local element
+    if expected and expected.type == containerKind and not isOpen(expected.node) then
+        element = expected.node
     end
 
-    return fallback
+    for _, value in ipairs(e.values) do
+        local t = self:infer(value, element)
+        self:expect(t, element, "Incompatible element types")
+        element = element or t
+    end
+
+    if not element then
+        if #e.values == 0 then
+            self:error("Can't infer the type of an empty literal")
+        end
+        return nil
+    end
+
+    return {
+        type = containerKind,
+        node = element,
+        maxSize = containerKind == KINDS.TYPE_LIST and #e.values or nil
+    }
+end
+
+function semantic:inferIndex(e)
+    local t = self:infer(e.base)
+
+    for _, op in ipairs(e.ops) do
+        self:expect(self:infer(op.index), simple(KINDS.TYPE_INT), "List index")
+
+        if t then
+            if t.type ~= KINDS.TYPE_LIST then
+                self:error("Indexing a non-list value " .. typeName(t))
+                t = nil
+            else
+                local index = op.index.kind == KINDS.LITERAL_INT and tonumber(op.index.value)
+                if index and t.maxSize and t.maxSize >= 0 and index >= t.maxSize then
+                    self:error("List index out of bounds")
+                end
+                t = t.node
+            end
+        end
+    end
+
+    return t
+end
+
+function semantic:inferBinary(e)
+    local op = e.operation
+    local l = self:infer(e.left)
+    local r = self:infer(e.right)
+
+    if not l or not r then
+        return nil
+    end
+
+    if op == "and" or op == "or" then
+        local bool = simple(KINDS.TYPE_BOOL)
+        self:expect(l, bool, "Operator '" .. op .. "'")
+        self:expect(r, bool, "Operator '" .. op .. "'")
+        return bool
+    end
+
+    if op == "==" or op == "!=" then
+        self:expect(r, l, "Operator '" .. op .. "'")
+        return simple(KINDS.TYPE_BOOL)
+    end
+
+    local arithmetic = op == "+" or op == "-" or op == "*" or op == "/" or op == "%"
+
+    if not numeric[l.type] or not numeric[r.type] or (not arithmetic and l.type ~= r.type) then
+        self:error("Operator '" .. op .. "' can't be used with " .. typeName(l) .. " and " .. typeName(r))
+        return nil
+    end
+
+    if not arithmetic then
+        return simple(KINDS.TYPE_BOOL)
+    end
+
+    if l.type == KINDS.TYPE_FLOAT or r.type == KINDS.TYPE_FLOAT or op == "/" then
+        return simple(KINDS.TYPE_FLOAT)
+    end
+
+    return simple(KINDS.TYPE_INT)
+end
+
+function semantic:infer(e, expected)
+    local kind = e.kind
+
+    if kind == KINDS.LITERAL_INT then
+        return simple(KINDS.TYPE_INT)
+    elseif kind == KINDS.LITERAL_FLOAT then
+        return simple(KINDS.TYPE_FLOAT)
+    elseif kind == KINDS.LITERAL_BOOL then
+        return simple(KINDS.TYPE_BOOL)
+    elseif kind == KINDS.LITERAL_STRING then
+        return simple(KINDS.TYPE_STRING)
+    elseif kind == KINDS.LITERAL_LIST then
+        return self:inferLiteral(e, expected, KINDS.TYPE_LIST)
+    elseif kind == KINDS.LITERAL_DYNAMIC then
+        return self:inferLiteral(e, expected, KINDS.TYPE_DYNAMIC)
+
+    elseif kind == KINDS.VAR_REF then
+        local v = self:getVar(e.name)
+        if v and e.type then
+            e.type = v.type
+        end
+        return v and v.type
+
+    elseif kind == KINDS.ARRAY_INDEX or kind == KINDS.VAR_REF_FIELDS then
+        return self:inferIndex(e)
+
+    elseif kind == KINDS.BINARY_EXPRESSION then
+        return self:inferBinary(e)
+
+    elseif kind == KINDS.UNARY_EXPRESSION then
+        local t = self:infer(e.expr)
+        if e.operation == "not" or e.operation == "!" then
+            local bool = simple(KINDS.TYPE_BOOL)
+            self:expect(t, bool, "Operator '" .. e.operation .. "'")
+            return bool
+        end
+        if t and not numeric[t.type] then
+            self:error("Operator '" .. e.operation .. "' requires a numeric type, received " .. typeName(t))
+            return nil
+        end
+        return t
+
+    elseif kind == KINDS.CAST then
+        local t = self:infer(e.value)
+        if t and (not numeric[t.type] or not numeric[e.target.type]) then
+            self:error("Can't cast from " .. typeName(t) .. " to " .. typeName(e.target))
+        end
+        return e.target
+
+    elseif kind == KINDS.FUNCTION_CALL then
+        local fn = self.functions[e.name]
+        for i, arg in ipairs(e.args or {}) do
+            local p = fn and fn.args[i]
+            local t = self:infer(arg.expression, p and p.type)
+            if p then
+                self:expect(t, p.type, "Argument " .. i)
+                arg.resolved_type = p.type
+                arg.type = p.type.type
+            end
+        end
+        return fn and fn.type
+
+    elseif kind == KINDS.EXTERN_FUNCTION_CALL then
+        local t = self:externCall(e)
+        if not t and e.resolved and not e.resolved.type then
+            self:error(e.module .. "." .. e.name .. " does not return a value")
+        end
+        return t
+    end
+
+    self:error("Can't get the type of " .. tostring(kind))
+    return nil
 end
 
 function semantic:checkListSize(expected, actual, value)
-    if expected.type ~= KINDS.VAR_LIST_TYPE then
+    if expected.type ~= KINDS.TYPE_LIST then
         return true
     end
 
@@ -186,7 +346,7 @@ function semantic:checkListSize(expected, actual, value)
         return true
     end
 
-    if not actual or actual.type ~= KINDS.VAR_LIST_TYPE then
+    if not actual or actual.type ~= KINDS.TYPE_LIST then
         return true
     end
 
@@ -200,19 +360,14 @@ end
 
 function semantic:externCall(branch)
     local mod = self.modules[branch.module]
+    local fn = mod and mod.public[branch.name]
 
-    if not mod then
-        for _, arg in ipairs(branch.args or {}) do
-            self:check(arg.expression)
-        end
-        return nil
-    end
-
-    local fn = mod.public[branch.name]
     if not fn then
-        self:error("No public function " .. branch.name .. " in module " .. branch.module)
+        if mod then
+            self:error("No public function " .. branch.name .. " in module " .. branch.module)
+        end
         for _, arg in ipairs(branch.args or {}) do
-            self:check(arg.expression)
+            self:infer(arg.expression)
         end
         return nil
     end
@@ -221,28 +376,54 @@ function semantic:externCall(branch)
         self:error("Wrong argument count")
     end
 
+    local element
+
     for i, arg in ipairs(branch.args) do
         local p = fn.args[i]
-        self:check(arg.expression, p and p.type)
+        local want = p and p.type
+        local generic = want ~= nil and want.type == KINDS.TYPE_GENERIC
+        if generic then
+            want = element
+        end
 
-        if p then
-            local expression = arg.expression
-            if not self:sameType(arg.resolved_type, p.type) then
-                self:error("Argument type mismatch")
-            elseif mod.builtin then
-                if self:checkListSize(p.type, arg.resolved_type, expression) and
-                    not (p.type.maxSize and p.type.maxSize < 0) then
-                    arg.resolved_type = p.type
+        local expression = arg.expression
+        local actual = self:infer(expression, want)
+        local anyDynamic = p ~= nil and p.type.type == KINDS.TYPE_DYNAMIC and not p.type.node.type
+
+        if p and actual and (want or not generic) then
+            if self:expect(actual, want, "Argument " .. i .. " of " .. branch.module .. "." .. branch.name) then
+                local resolved = actual
+
+                if anyDynamic then
+                    element = actual.node
+                elseif generic then
+                    self:checkListSize(want, actual, expression)
+                    resolved = want
+                elseif mod.builtin then
+                    if self:checkListSize(want, actual, expression) and not (want.maxSize and want.maxSize < 0) then
+                        resolved = want
+                    end
+                elseif expression.kind == KINDS.LITERAL_LIST and want.maxSize and #expression.values > want.maxSize then
+                    self:error("List too big")
+                else
+                    resolved = want
                 end
-            elseif expression.kind == KINDS.LITERAL_LIST and p.type.maxSize and #expression.values > p.type.maxSize then
-                self:error("List too big")
-            else
-                arg.resolved_type = p.type
+
+                arg.resolved_type = resolved
+                arg.type = resolved.type
             end
         end
     end
 
-    branch.type = fn.type
+    local returnType = fn.type
+    if returnType and returnType.type == KINDS.TYPE_GENERIC then
+        returnType = element
+        if not returnType then
+            self:error("Can't resolve the generic type of " .. branch.module .. "." .. branch.name)
+        end
+    end
+
+    branch.type = returnType
     branch.resolved = {
         module = branch.module,
         path = mod.path,
@@ -253,19 +434,7 @@ function semantic:externCall(branch)
         type = fn.type
     }
 
-    return fn.type
-end
-
-function semantic:targetType(t)
-    if t.kind == KINDS.VAR_REF then
-        local v = self:getVar(t.name)
-        return v and v.type
-    end
-    local ty = self:targetType(t.base)
-    for _ in ipairs(t.ops) do
-        ty = ty and ty.node
-    end
-    return ty
+    return returnType
 end
 
 function semantic.build.analyzeBody(self, body)
@@ -279,17 +448,30 @@ function semantic.build.analyzeProgram(self, branch)
 end
 
 function semantic.build.analyzeVarDeclaration(self, branch)
-    self:check(branch.expression, branch.type)
+    local declared = branch.type
+
+    if isOpen(declared) then
+        local t = self:infer(branch.expression)
+        if isOpen(t) then
+            self:error("Failed to infer the type of " .. branch.name)
+        else
+            branch.type = t
+        end
+    else
+        self:expect(self:infer(branch.expression, declared), declared, "Variable " .. branch.name)
+    end
+
     self:defineVar(branch.name, branch.type)
 end
 
 function semantic.build.analyzeVarAssignment(self, branch)
-    self:check(branch.expression, self:targetType(branch.target))
+    local target = self:infer(branch.target)
+    self:expect(self:infer(branch.expression, target), target, "Assignment")
 end
 
 function semantic.build.analyzeIf(self, branch)
     self:openScope()
-    self:check(branch.expression)
+    self:expect(self:infer(branch.expression), simple(KINDS.TYPE_BOOL), "Condition")
     semantic.build.analyzeBody(self, branch.body)
     self:closeScope()
 end
@@ -315,7 +497,8 @@ function semantic.build.analyzeFunction(self, branch)
 end
 
 function semantic.build.analyzeReturn(self, branch)
-    self:check(branch.expression, self.currentFunction and self.currentFunction.type)
+    local expected = self.currentFunction and self.currentFunction.type
+    self:expect(self:infer(branch.expression, expected), expected, "Return")
 end
 
 function semantic.build.analyzeImport(self)
@@ -325,7 +508,12 @@ function semantic.build.analyzeImport(self)
 end
 
 function semantic.build.analyzeCall(self, branch)
-    self:check(branch)
+
+    if branch.kind == KINDS.EXTERN_FUNCTION_CALL then
+        self:externCall(branch)
+    else
+        self:infer(branch)
+    end
 end
 
 local function ignore()

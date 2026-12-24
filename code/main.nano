@@ -1,53 +1,50 @@
 module "main"; // main entry point
 
 import "io";
-import "prog";
-import "math";
-import "lib";
-import "compiler";
+import "dynamic";
+import "str";
 
-private function test(): int{
-	return 0;
+public extern function add(a: int, b: int): int{
+	return a + b;
 }
 
 public function main(): int{
-	test();
-	var argc: int = extern.prog.argc();
-	var argv: List<string, 64> = extern.prog.argv();
+	var dy: Dynamic<Dynamic<int>> = {{add(1, 2)}};
+	io.printInt(add(5, 5));
+	io.printNewLine();
 
-	extern.io.printInt(extern.math.maxInteger());
-	extern.io.printNewLine();
+	dynamic.poke(dy, 1, {5, 2, 3});
+	var ls: Dynamic<int> = dynamic.peek(dy, 1);
+	var value: int = dynamic.peek(ls, 1);
+	io.printInt(value);
 
-	var myFloat: float = extern.math.pow(1.0, -5.0);
+	var fromsplit: Dynamic<string> = str.split("this is a test !", " ");
 
-	extern.io.printFloat(myFloat);
-	extern.io.printNewLine();
+	var size: int = dynamic.capacity(fromsplit);
 
-	var pointer: opaque = extern.lib.alloc(16); // allocate 16 bytes
+	io.printNewLine();
+	io.printString("Size of my dynamic list: ");
+	io.printInt(size);
+	io.printNewLine();
 
-	extern.lib.writeString(pointer, 0, "12345678"); // index 0
-
-	extern.lib.writeString(pointer, extern.lib.sizeOfFloat(), "test wow"); // index 8
-
-	var memory: string = extern.lib.getString(pointer);
-
-	extern.io.printString("My Memory: \n");
-	extern.io.printString(memory);
-	extern.io.printNewLine();
-
-	extern.lib.free(pointer);
-
-	extern.io.printString("This code was compiled on: \"");
-	extern.io.printString(extern.compiler.language());
-	extern.io.printString("\"");
-	extern.io.printNewLine();
-
-	var i: int = 0;
-	while(not (i < argc)){
-		extern.io.printString(argv[i]);
-		extern.io.printNewLine();
+	var i = 0;
+	while(i < size){
+		io.printString(dynamic.peek(fromsplit, i));
+		io.printNewLine();
 		i = i + 1;
 	}
-	
+
+	io.printString(dynamic.peek(fromsplit, 9));
+	io.printNewLine();
+
+	size = dynamic.capacity(fromsplit);
+	io.printString("Size of my dynamic list: ");
+	io.printInt(size);
+	io.printNewLine();
+
+	dynamic.poke(ls, 0, dynamic.peek(ls, 1) + 10);
+	io.printInt(dynamic.peek(dynamic.peek(dy, 1), 0)); // expected: 12
+	io.printNewLine();
+
 	return 0;
 }

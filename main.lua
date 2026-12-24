@@ -1,6 +1,6 @@
 local arg = arg
 
-local inspect = require("C_inspect")
+inspect = require("C_inspect")
 local file2io = require("file2io")
 
 local cnano = require("cnano")
@@ -48,6 +48,10 @@ if emiter:getFailed() then
 end
 
 local code = emiter:getResult()
+local f = file2io.open("out.lua", file2io.modes.write_binary)
+f:write(code)
+f:close()
+
 print(code)
 local f, err = load(code)
 if err then
@@ -55,4 +59,4 @@ if err then
 end
 local env = f()
 _G.arg = {"./main.nano", "this is a test!"}
-env.main()
+print(env.call("add", 1, 2))

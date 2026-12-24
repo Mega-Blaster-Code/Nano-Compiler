@@ -48,7 +48,8 @@ local tokens = {
     TYPE_BOOL = "TYPE_BOOL",
     TYPE_STRING = "TYPE_STRING",
     TYPE_LIST = "TYPE_LIST",
-	TYPE_OPAQUE = "TYPE_OPAQUE",
+    TYPE_OPAQUE = "TYPE_OPAQUE",
+    TYPE_DYNAMIC = "TYPE_DYNAMIC",
 
     FUNCTION = "FUNCTION",
     WHILE = "WHILE",
@@ -56,16 +57,16 @@ local tokens = {
     RETURN = "RETURN",
 
     IMPORT = "IMPORT",
-	PUBLIC = "PUBLIC",
-	PRIVATE = "PRIVATE",
-	EXTERN = "EXTERN",
-	MODULE = "MODULE",
+    PUBLIC = "PUBLIC",
+    PRIVATE = "PRIVATE",
+    EXTERN = "EXTERN",
+    MODULE = "MODULE",
 
     IF = "IF",
     ELSE = "ELSE",
     ELSEIF = "ELSEIF",
 
-    NULL = "NULL", -- empty token
+    NULL = "NULL",
     COMMENT = "COMMENT"
 }
 
@@ -87,7 +88,7 @@ local matches = {
         type = tokens.NAME
     }},
 
-    simple = { -- Symbols
+    simple = {
     {
         str = ",",
         type = tokens.COMMA
@@ -130,7 +131,7 @@ local matches = {
     }, {
         str = "]",
         type = tokens.CLOSED_BRACKETS
-    }, -- Comparisons and assignment
+    },
     {
         str = "==",
         type = tokens.EQUAL_COMPARISON
@@ -140,7 +141,7 @@ local matches = {
     }, {
         str = "!=",
         type = tokens.DIFFERENT
-    }, -- Arithmetic
+    },
     {
         str = "+",
         type = tokens.ADD
@@ -156,7 +157,7 @@ local matches = {
     }, {
         str = "%",
         type = tokens.MOD
-    }, -- Keywords
+    },
     {
         str = "var",
         type = tokens.VAR
@@ -179,21 +180,24 @@ local matches = {
         str = "opaque",
         type = tokens.TYPE_OPAQUE
     }, {
+        str = "Dynamic",
+        type = tokens.TYPE_DYNAMIC
+    }, {
         str = "import",
         type = tokens.IMPORT
-    },  {
+    }, {
         str = "public",
         type = tokens.PUBLIC
-    },  {
+    }, {
         str = "private",
         type = tokens.PRIVATE
-    },  {
+    }, {
         str = "extern",
         type = tokens.EXTERN
-    },  {
+    }, {
         str = "module",
         type = tokens.MODULE
-    },{
+    }, {
         str = "function",
         type = tokens.FUNCTION
     }, {

@@ -113,7 +113,7 @@ function writer:typeText(type)
         return "<error>"
     end
 
-    if type.type == KINDS.VAR_LIST_TYPE then
+    if type.type == KINDS.TYPE_LIST then
         local size = type.maxSize
 
         if not size or size < 0 then
@@ -121,6 +121,10 @@ function writer:typeText(type)
         end
 
         return "List<" .. self:typeText(type.node) .. ", " .. size .. ">"
+    end
+
+	if type.type == KINDS.TYPE_DYNAMIC then
+        return "Dynamic<" .. self:typeText(type.node) .. ">"
     end
 
     local name = __type_to_name[type.type]
@@ -161,6 +165,14 @@ function writer:operandText(operand)
         end
 
         return "[" .. table.concat(items, ", ") .. "]"
+    elseif kind == KINDS.LITERAL_DYNAMIC then
+        local items = {}
+
+        for i, v in ipairs(operand.values or {}) do
+            items[i] = self:operandText(v)
+        end
+
+        return "{" .. table.concat(items, ", ") .. "}"
     end
 
     self:error("Unknown operand " .. tostring(kind))
