@@ -4,6 +4,7 @@ import "io";
 import "prog";
 import "math";
 import "lib";
+import "compiler";
 
 private function test(): int{
 	return 0;
@@ -24,9 +25,9 @@ public function main(): int{
 
 	var pointer: opaque = extern.lib.alloc(16); // allocate 16 bytes
 
-	extern.lib.writeFloat(pointer, 0, myFloat); // index 0
+	extern.lib.writeString(pointer, 0, "12345678"); // index 0
 
-	extern.lib.writeInt(pointer, extern.lib.sizeOfFloat(), argc); // index 8
+	extern.lib.writeString(pointer, extern.lib.sizeOfFloat(), "test wow"); // index 8
 
 	var memory: string = extern.lib.getString(pointer);
 
@@ -36,9 +37,15 @@ public function main(): int{
 
 	extern.lib.free(pointer);
 
+	extern.io.printString("This code was compiled on: \"");
+	extern.io.printString(extern.compiler.language());
+	extern.io.printString("\"");
+	extern.io.printNewLine();
+
 	var i: int = 0;
-	while(i < argc){
+	while(not (i < argc)){
 		extern.io.printString(argv[i]);
+		extern.io.printNewLine();
 		i = i + 1;
 	}
 	

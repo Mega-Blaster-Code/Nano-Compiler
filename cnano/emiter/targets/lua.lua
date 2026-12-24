@@ -43,7 +43,7 @@ local modules = {
             buildCall(self, name, "value", "io.stdout:write(value)")
         end,
         printBool = function(self, name)
-            buildCall(self, name, "value", "io.stdout:write(value)")
+            buildCall(self, name, "value", "io.stdout:write(tostring(value))")
         end,
         printNewLine = function(self, name)
             buildCall(self, name, "", "io.stdout:write(\"\\n\")")
@@ -67,7 +67,7 @@ local modules = {
             buildMath(self, name, "value", "math.sin(value)")
         end,
         sinh = function(self, name)
-            buildMath(self, name, "value", "math.sinh(value)")
+            buildMath(self, name, "value", "(math.exp(value) - math.exp(-value)) / 2")
         end,
 
         acos = function(self, name)
@@ -77,20 +77,21 @@ local modules = {
             buildMath(self, name, "value", "math.cos(value)")
         end,
         cosh = function(self, name)
-            buildMath(self, name, "value", "math.cosh(value)")
+            buildMath(self, name, "value", "(math.exp(value) + math.exp(-value)) / 2")
         end,
 
         atan = function(self, name)
             buildMath(self, name, "value", "math.atan(value)")
         end,
         atan2 = function(self, name)
-            buildMath(self, name, "y, x", "math.atan(y, x)")
+            buildMath(self, name, "y, x", "(math.atan2 or math.atan)(y, x)")
         end,
         tan = function(self, name)
             buildMath(self, name, "value", "math.tan(value)")
         end,
         tanh = function(self, name)
-            buildMath(self, name, "value", "math.tanh(value)")
+            buildMath(self, name, "value",
+                "(math.tanh or function(v) local e = math.exp(-2 * math.abs(v)) local r = (1 - e) / (1 + e) if v < 0 then return -r end return r end)(value)")
         end,
 
         rad = function(self, name)
@@ -104,10 +105,10 @@ local modules = {
             buildMath(self, name, "", "math.huge")
         end,
         maxInteger = function(self, name)
-            buildMath(self, name, "", "math.maxinteger or " .. math.maxinteger)
+            buildMath(self, name, "", "math.maxinteger or 9223372036854775807")
         end,
         minInteger = function(self, name)
-            buildMath(self, name, "", "math.mininteger or " .. math.mininteger)
+            buildMath(self, name, "", "math.mininteger or (-9223372036854775807 - 1)")
         end,
 
         exp = function(self, name)
@@ -117,7 +118,7 @@ local modules = {
             buildMath(self, name, "value", "math.log(value)")
         end,
         log10 = function(self, name)
-            buildMath(self, name, "value", "math.log10(value)")
+            buildMath(self, name, "value", "(math.log10 or function(v) return math.log(v, 10) end)(value)")
         end,
         pow = function(self, name)
             buildMath(self, name, "base, exponent", "base ^ exponent")
@@ -168,11 +169,192 @@ local modules = {
         end
     },
     lib = {
+        __init = function(self)
+            -- Lua 5.1 usa unpack, Lua 5.2+ usa table.unpack
+            self:write("local __nano_unpack = table.unpack or unpack")
+            self:newLine(true, ";")
+
+            buildFunction(self, "__nano_packFloat", "value", function(self)
+                self:write("if string.pack then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return string.pack(\"<d\", value)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("local sign = (value < 0 or (value == 0 and 1 / value < 0)) and 1 or 0")
+                self:newLine(true)
+                self:write("value = math.abs(value)")
+                self:newLine(true)
+                self:write("local exponent, fraction = 0, 0")
+                self:newLine(true)
+                self:write("if value ~= value then")
+                self:openScope()
+                self:newLine(true)
+                self:write("exponent, fraction = 2047, 2251799813685248")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("elseif value == math.huge then")
+                self:openScope()
+                self:newLine(true)
+                self:write("exponent = 2047")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("elseif value ~= 0 then")
+                self:openScope()
+                self:newLine(true)
+                self:write("local m, e = math.frexp(value)")
+                self:newLine(true)
+                self:write("if e - 1 >= -1022 then")
+                self:openScope()
+                self:newLine(true)
+                self:write("exponent = e + 1022")
+                self:newLine(true)
+                self:write("fraction = math.floor((m * 2 - 1) * 4503599627370496 + 0.5)")
+                self:newLine(true)
+                self:write("if fraction >= 4503599627370496 then")
+                self:openScope()
+                self:newLine(true)
+                self:write("fraction = 0")
+                self:newLine(true)
+                self:write("exponent = exponent + 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("else")
+                self:openScope()
+                self:newLine(true)
+                self:write("fraction = math.floor(value / (2 ^ -1074) + 0.5)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("local low = fraction % 4294967296")
+                self:newLine(true)
+                self:write("local high = math.floor(fraction / 4294967296)")
+                self:newLine(true)
+                self:write("high = high + exponent * 1048576 + sign * 2147483648")
+                self:newLine(true)
+                self:write("local bytes = {}")
+                self:newLine(true)
+                self:write("for i = 1, 4 do")
+                self:openScope()
+                self:newLine(true)
+                self:write("bytes[i] = low % 256")
+                self:newLine(true)
+                self:write("low = math.floor(low / 256)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("for i = 5, 8 do")
+                self:openScope()
+                self:newLine(true)
+                self:write("bytes[i] = high % 256")
+                self:newLine(true)
+                self:write("high = math.floor(high / 256)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return string.char(__nano_unpack(bytes))")
+            end)
+
+            buildFunction(self, "__nano_packInt", "value", function(self)
+                self:write("if string.pack then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return string.pack(\"<i8\", value)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("local bytes = {}")
+                self:newLine(true)
+                self:write("for i = 1, 8 do")
+                self:openScope()
+                self:newLine(true)
+                self:write("local byte = value % 256")
+                self:newLine(true)
+                self:write("bytes[i] = byte")
+                self:newLine(true)
+                self:write("value = (value - byte) / 256")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return string.char(__nano_unpack(bytes))")
+            end)
+
+            buildFunction(self, "__nano_writeBytes", "opaque, index, data", function(self)
+                self:write("if opaque.freed then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return 1")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("if index < 0 or index + #data > opaque.size then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return 2")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("for i = 1, #data do")
+                self:openScope()
+                self:newLine(true)
+                self:write("opaque[index + i] = data:byte(i)")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return 0")
+            end)
+
+            buildFunction(self, "__nano_readBytes", "opaque, index, size", function(self)
+                self:write("if opaque.freed then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return nil")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("if size < 0 or index < 0 or index + size > opaque.size then")
+                self:openScope()
+                self:newLine(true)
+                self:write("return nil")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("local bytes = {}")
+                self:newLine(true)
+                self:write("for i = 1, size do")
+                self:openScope()
+                self:newLine(true)
+                self:write("bytes[i] = string.char(opaque[index + i])")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return table.concat(bytes)")
+            end)
+        end,
         alloc = function(self, name)
             buildFunction(self, name, "size", function(self)
-                self:write("local tbl = {freed = false}")
+                self:write("local tbl = {freed = false, size = size}")
                 self:newLine(true)
-                self:write("for i = 1, size, 1 do")
+                self:write("for i = 1, size do")
                 self:openScope()
                 self:newLine(true)
                 self:write("tbl[i] = 0")
@@ -188,6 +370,8 @@ local modules = {
                 self:write("if pointer.freed then")
                 self:openScope()
                 self:newLine(true)
+                self:write("io.stderr:write(\"attempt to free freed memory\\n\")")
+                self:newLine(true, ";")
                 self:write("return 1")
                 self:closeScope()
                 self:newLine(true, ";")
@@ -212,74 +396,92 @@ local modules = {
         end,
         writeFloat = function(self, name)
             buildFunction(self, name, "opaque, index, value", function(self)
-                self:write("if opaque.freed then")
+                self:write("local result = __nano_writeBytes(opaque, index, __nano_packFloat(value))")
+                self:newLine(true)
+                self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
-				self:newLine(true, ";")
-                self:write("return 1")
+                self:write("io.stderr:write(\"failed to write float: \" .. result .. \"\\n\")")
+                self:newLine(true, ";")
+                self:write("return result")
                 self:closeScope()
                 self:newLine(true, ";")
                 self:write("end")
                 self:newLine(true, ";")
-                self:write("opaque[index + 1] = value")
-                self:newLine(true)
                 self:write("return 0")
             end)
         end,
         writeInt = function(self, name)
             buildFunction(self, name, "opaque, index, value", function(self)
-                self:write("if opaque.freed then")
+                self:write("local result = __nano_writeBytes(opaque, index, __nano_packInt(value))")
+                self:newLine(true)
+                self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
-				self:newLine(true, ";")
-                self:write("return 1")
+                self:write("io.stderr:write(\"failed to write int: \" .. result .. \"\\n\")")
+                self:newLine(true, ";")
+                self:write("return result")
                 self:closeScope()
                 self:newLine(true, ";")
                 self:write("end")
                 self:newLine(true, ";")
-                self:write("opaque[index + 1] = value")
-                self:newLine(true)
                 self:write("return 0")
             end)
         end,
         writeString = function(self, name)
             buildFunction(self, name, "opaque, index, value", function(self)
-                self:write("if opaque.freed then")
+                self:write("local result = __nano_writeBytes(opaque, index, value)")
+                self:newLine(true)
+                self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
-				self:newLine(true, ";")
-                self:write("return 1")
+                self:write("io.stderr:write(\"failed to write string: \" .. result .. \"\\n\")")
+                self:newLine(true, ";")
+                self:write("return result")
                 self:closeScope()
                 self:newLine(true, ";")
                 self:write("end")
                 self:newLine(true, ";")
-                self:write("opaque[index + 1] = value")
-                self:newLine(true)
                 self:write("return 0")
             end)
         end,
         writeBool = function(self, name)
             buildFunction(self, name, "opaque, index, value", function(self)
-                self:write("if opaque.freed then")
+                self:write("local result = __nano_writeBytes(opaque, index, string.char(value and 1 or 0))")
+                self:newLine(true)
+                self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-				self:write("io.stderr:write(\"attemp to write to a freed memory\\n\")")
-				self:newLine(true, ";")
-                self:write("return 1")
+                self:write("io.stderr:write(\"failed to write bool: \" .. result .. \"\\n\")")
+                self:newLine(true, ";")
+                self:write("return result")
                 self:closeScope()
                 self:newLine(true, ";")
                 self:write("end")
                 self:newLine(true, ";")
-                self:write("opaque[index + 1] = value")
-                self:newLine(true)
                 self:write("return 0")
             end)
         end,
         getString = function(self, name)
-            buildReturn(self, name, "opaque", "table.concat(opaque)")
+            buildFunction(self, name, "opaque, index, size", function(self)
+                self:write("index = index or 0")
+                self:newLine(true)
+                self:write("size = size or (opaque.size - index)")
+                self:newLine(true)
+                self:write("local result = __nano_readBytes(opaque, index, size)")
+                self:newLine(true)
+                self:write("if not result then")
+                self:openScope()
+                self:newLine(true)
+                self:write("io.stderr:write(\"failed to read string\\n\")")
+                self:newLine(true, ";")
+                self:write("return \"\"")
+                self:closeScope()
+                self:newLine(true, ";")
+                self:write("end")
+                self:newLine(true, ";")
+                self:write("return result")
+            end)
         end
     }
 }
@@ -333,7 +535,7 @@ end
 
 function _M.expression(self, expression)
     if isLiteral(expression.kind) then
-        return expression.value
+        return tostring(expression.value)
     end
 
     if expression.kind == KINDS.LITERAL_STRING then
@@ -357,6 +559,9 @@ function _M.expression(self, expression)
         local left = _M.expression(self, expression.left)
         local right = _M.expression(self, expression.right)
         local op = expression.operation
+		if op == "!=" then
+			op = "~="
+		end
         return "(" .. left .. " " .. op .. " " .. right .. ")"
     end
 
@@ -372,38 +577,34 @@ function _M.expression(self, expression)
         local ops = expression.ops
         local f = {}
         for i, v in ipairs(ops) do
-            f[#f + 1] = "[" .. _M.expression(self, v.index) .. "]"
+            f[#f + 1] = "[" .. _M.expression(self, v.index) .. " + 1 ]"
         end
         return _M.expression(self, expression.base) .. table.concat(f)
     end
 
     if expression.kind == KINDS.UNARY_EXPRESSION then
-        local expr = expression.expr
         local op = expression.operation
-        return "(" .. op .. _M.expression(self, expression.expr) .. ")"
+        -- o espaço evita que "- -x" vire um comentário "--x"
+        return "(" .. op .. " " .. _M.expression(self, expression.expr) .. ")"
     end
 
-    self:error("Unknown expression " .. expression.kind)
+    self:error("Unknown expression " .. tostring(expression.kind))
     return "<error: unknown expression>"
 end
 
 function _M.declareVariable(self, branch)
     local name = branch.name
-    local type = branch.type
-    local expression = _M.expression(self, branch.expression, type)
-    local ttype = _M.typeText(self, type)
+    local expression = _M.expression(self, branch.expression)
+    -- valida o tipo declarado
+    _M.typeText(self, branch.type)
     self:write("local " .. name)
     self:write(" = " .. tostring(expression))
     self:newLine(true, ";")
 end
 
 function _M.varAssignment(self, branch)
-    local target = branch.target
-    local expression = branch.expression
-
-    local t = _M.expression(self, target)
-
-    local e = _M.expression(self, expression)
+    local t = _M.expression(self, branch.target)
+    local e = _M.expression(self, branch.expression)
 
     self:write(t)
     self:write(" = " .. tostring(e))
@@ -450,7 +651,8 @@ end
 function _M.functuionReturn(self, branch)
     local expression = _M.expression(self, branch.expression)
 
-    self:write("return " .. tostring(expression))
+    -- "do ... end" permite return no meio de um bloco
+    self:write("do return " .. tostring(expression) .. " end")
     self:newLine(true, ";")
 end
 
@@ -510,6 +712,11 @@ function _M.functionCall(self, branch, write)
     end
 end
 
+function _M._break(self, branch)
+    self:write("do break end")
+    self:newLine(true, ";")
+end
+
 local BUILD = {
     [KINDS.PROGRAM] = _M.program,
     [KINDS.VAR_DECLARATION] = _M.declareVariable,
@@ -518,7 +725,8 @@ local BUILD = {
     [KINDS.RETURN] = _M.functuionReturn,
     [KINDS.IF] = _M._if,
     [KINDS.WHILE] = _M._while,
-    [KINDS.FUNCTION_CALL] = _M.functionCall
+    [KINDS.FUNCTION_CALL] = _M.functionCall,
+    [KINDS.BREAK] = _M._break
 }
 
 function _M._emit(self, tree)
@@ -553,6 +761,9 @@ end
 
 function _M.loadModules(self)
     for k, v in pairs(self.ast.module.requirements) do
+        if modules[k] and modules[k].__init then
+            modules[k].__init(self)
+        end
         for i, func in ipairs(v) do
             local f = modules[k]
             if f then

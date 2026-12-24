@@ -1,3 +1,5 @@
+assert(math.maxinteger and math.maxinteger >> 62 == 1, "64-bit Lua 5.3+ required")
+
 local cnano = require("cnano")
 
 local IRKINDS = cnano.IRkinds
@@ -87,63 +89,41 @@ local __unary = {
     ["not"] = "not"
 }
 
+local spack = string.pack
+local tointeger = math.tointeger
+
 local function packU8(n)
-    return string.char(n)
+    return spack("<I1", n)
 end
 
 local function packU32(n)
-    n = n % 4294967296
+    return spack("<I4", n)
+end
 
-    return string.char(n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256, math.floor(n / 16777216))
+local function packI32(n)
+    return spack("<i4", n)
+end
+
+local function packI64(n)
+    return spack("<i8", n)
 end
 
 local function packDouble(v)
-    if string.pack then
-        return string.pack("<d", v)
-    end
-
-    if v ~= v then
-        return string.char(0, 0, 0, 0, 0, 0, 248, 127)
-    end
-
-    local sign = 0
-
-    if v < 0 or (v == 0 and 1 / v < 0) then
-        sign = 1
-        v = -v
-    end
-
-    local mantissa, exponent = 0, 0
-
-    if v == math.huge then
-        exponent = 2047
-    elseif v ~= 0 then
-        local m, e = math.frexp(v)
-        exponent = e + 1022
-
-        if exponent <= 0 then
-            mantissa = m * 2 ^ (52 + exponent)
-            exponent = 0
-        else
-            mantissa = (m * 2 - 1) * 2 ^ 52
-        end
-    end
-
-    local bytes = {}
-
-    for i = 1, 6 do
-        bytes[i] = mantissa % 256
-        mantissa = math.floor(mantissa / 256)
-    end
-
-    bytes[7] = (exponent % 16) * 16 + mantissa
-    bytes[8] = sign * 128 + math.floor(exponent / 16)
-
-    return string.char((table.unpack or unpack)(bytes))
+    return spack("<d", v)
 end
 
-local function isInteger(n, min, max)
-    return type(n) == "number" and n % 1 == 0 and n >= min and n <= max
+local function packString(s)
+    return spack("<s4", s)
+end
+
+local function toInteger(n, min, max)
+    local i = type(n) == "number" and tointeger(n)
+
+    if i and i >= (min or math.mininteger) and i <= (max or math.maxinteger) then
+        return i
+    end
+
+    return nil
 end
 
 local _M = {}
@@ -237,7 +217,7 @@ function writer:constantId(tag, payload)
 end
 
 function writer:stringId(value)
-    return self:constantId("string", packU32(#value) .. value)
+    return self:constantId("string", packString(value))
 end
 
 function writer:writeName(value, field)
@@ -251,13 +231,15 @@ function writer:writeName(value, field)
 end
 
 function writer:writeOffset(offset)
-    if not isInteger(offset, -2147483648, 2147483647) then
+    local n = toInteger(offset, -2147483648, 2147483647)
+
+    if not n then
         self:fail("Expected a number offset but received " .. tostring(offset), "offset")
         return
     end
 
-    self:note(string.format("%+d", offset))
-    self:pushBack(packU32(offset))
+    self:note(string.format("%+d", n))
+    self:pushBack(packI32(n))
 end
 
 function writer:writeType(type_)
@@ -273,10 +255,17 @@ function writer:writeType(type_)
             size = -1
         end
 
+        local n = toInteger(size, -1, 2147483647)
+
+        if not n then
+            self:fail("Invalid list size " .. tostring(size), "size")
+            return
+        end
+
         self:note("List")
         self:pushBack(packU8(__list_type_code))
         self:writeType(type_.node)
-        self:pushBack(packU32(size))
+        self:pushBack(packI32(n))
         return
     end
 
@@ -306,9 +295,9 @@ function writer:writeOperand(operand)
     local value = operand.value
 
     if kind == IRKINDS.REGISTER then
-        local id = tonumber(operand.id)
+        local id = toInteger(tonumber(operand.id), 0, 0xFFFFFFFF)
 
-        if not isInteger(id, 0, 4294967295) then
+        if not id then
             self:fail("Expected register id", "register")
             return
         end
@@ -317,14 +306,15 @@ function writer:writeOperand(operand)
         self:pushBack(packU8(operand.global and __operand_tags.global or __operand_tags.register) .. packU32(id))
 
     elseif kind == KINDS.LITERAL_INT then
-        local n = tonumber(value)
 
-        if not isInteger(n, -2147483648, 2147483647) then
-            self:fail("Expected a 32-bit int but received " .. tostring(value), "int")
+        local n = toInteger(tonumber(value))
+
+        if not n then
+            self:fail("Expected a 64-bit int but received " .. tostring(value), "int")
             return
         end
 
-        self:writeConstant("int", packU32(n), value)
+        self:writeConstant("int", packI64(n), value)
 
     elseif kind == KINDS.LITERAL_FLOAT then
         local n = tonumber(value)
@@ -352,7 +342,7 @@ function writer:writeOperand(operand)
             return
         end
 
-        self:writeConstant("string", packU32(#value) .. value, '"' .. value .. '"')
+        self:writeConstant("string", packString(value), '"' .. value .. '"')
 
     elseif kind == KINDS.LITERAL_OPAQUE then
         self:note("%opaque%")
@@ -521,13 +511,15 @@ function writer:writeFunction(fn)
             params = #params
         end
 
-        if not isInteger(params, 0, 4294967295) then
+        local count = toInteger(params, 0, 0xFFFFFFFF)
+
+        if not count then
             self:fail("Expected function params", "params")
             return
         end
 
-        self:note(params)
-        self:pushBack(packU32(params))
+        self:note(count)
+        self:pushBack(packU32(count))
     end)
 
     self:pushBack(packU32(#body))

@@ -48,6 +48,11 @@ if emiter:getFailed() then
 end
 
 local code = emiter:getResult()
-local f = load(code)
+print(code)
+local f, err = load(code)
+if err then
+	error(err)
+end
 local env = f()
+_G.arg = {"./main.nano", "this is a test!"}
 env.main()
