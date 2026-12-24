@@ -36,28 +36,6 @@ local function __nano_dynamic_new(tbl)
 	f.size = #tbl;
 	return f;
 end;
-local function __nano_str_split(str, delim)
-	local result = {};
-	if delim == "" then;
-		for i = 1, #str do;
-			result[#result + 1] = string.sub(str, i, i);
-		end;
-		return result;
-	end;
-	local start = 1;
-	while true do;
-		local pos = string.find(str, delim, start, true);
-		if not pos then;
-			result[#result + 1] = string.sub(str, start);
-			break;
-		end;
-		result[#result + 1] = string.sub(str, start, pos - 1);
-		start = pos + #delim;
-	end;
-	local f = __nano_dynamic_new(result);
-	print(inspect(f));
-	return f;
-end;
 local function __nano_dynamic_poke(dynamic, index, value)
 	local size = dynamic.size;
 	index = index + 1;
@@ -84,6 +62,28 @@ local function __nano_dynamic_capacity(dynamic)
 	local size = dynamic.size;
 	return size;
 end;
+local function __nano_str_split(str, delim)
+	local result = {};
+	if delim == "" then;
+		for i = 1, #str do;
+			result[#result + 1] = string.sub(str, i, i);
+		end;
+		return result;
+	end;
+	local start = 1;
+	while true do;
+		local pos = string.find(str, delim, start, true);
+		if not pos then;
+			result[#result + 1] = string.sub(str, start);
+			break;
+		end;
+		result[#result + 1] = string.sub(str, start, pos - 1);
+		start = pos + #delim;
+	end;
+	local f = __nano_dynamic_new(result);
+	;
+	return f;
+end;
 local function __nano_io_printInt(value)
 	io.stdout:write(value)
 	return 0;
@@ -97,13 +97,13 @@ local function __nano_io_printString(value)
 	return 0;
 end;
 local _M = {extern = {}};
-function _M.MPyHerBfSzOjfYxC_add_LzBMtRtjKxxBDBys(a, b)
+function _M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI(a, b)
 	return (a + b);
 	
 end;
 function _M.main()
-	local dy = __nano_dynamic_new({__nano_dynamic_new({_M.MPyHerBfSzOjfYxC_add_LzBMtRtjKxxBDBys(1, 2)})});
-	__nano_io_printInt(_M.MPyHerBfSzOjfYxC_add_LzBMtRtjKxxBDBys(5, 5));
+	local dy = __nano_dynamic_new({__nano_dynamic_new({_M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI(1, 2)})});
+	__nano_io_printInt(_M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI(5, 5));
 	__nano_io_printNewLine();
 	__nano_dynamic_poke(dy, 1, __nano_dynamic_new({5, 2, 3}));
 	local ls = __nano_dynamic_peek(dy, 1);
@@ -136,8 +136,8 @@ function _M.main()
 end;
 function _M.call(name, ...)
 	local nameToMangled = {};
+	nameToMangled["add"] = _M.tgSFZAIKlAAULhBy_add_iObqujSUojnFyXeI;
 	nameToMangled["main"] = _M.main;
-	nameToMangled["add"] = _M.MPyHerBfSzOjfYxC_add_LzBMtRtjKxxBDBys;
 	local func = nameToMangled[name];
 	if not func then
 		return nil, "the function " .. name .. " is not declared in the script";

@@ -722,7 +722,6 @@ local modules = {
                 self:newLine(true, ";")
                 self:write("local f = __nano_dynamic_new(result)")
                 self:newLine(true, ";")
-                self:write("print(inspect(f))")
                 self:newLine(true, ";")
                 self:write("return f")
             end)
@@ -1175,7 +1174,6 @@ function _M.loadModules(self)
 end
 
 function _M.emit(self, ast, program)
-	print(inspect(ast))
     _M.loadModules(self)
     self:write("local _M = {extern = {}}")
     self:newLine(true, ";")

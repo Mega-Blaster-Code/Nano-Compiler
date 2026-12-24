@@ -200,7 +200,6 @@ function compiler:tickParser()
         self.tree = p:getTree()
         self.stage = "SEMANTIC"
         for i, v in ipairs(self.parser:getWarns()) do
-            print("Warning!")
             self.warns[#self.warns + 1] = v
         end
 
@@ -225,7 +224,6 @@ function compiler:tickSemantic()
     if s:finished() then
         self.stage = "LINKER"
         for i, v in ipairs(self.semantic:getWarns()) do
-            print("Warning!")
             self.warns[#self.warns + 1] = v
         end
         if self.semantic:getFailed() then

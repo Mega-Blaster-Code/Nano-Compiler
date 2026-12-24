@@ -51,8 +51,6 @@ local code = emiter:getResult()
 local f = file2io.open("out.lua", file2io.modes.write_binary)
 f:write(code)
 f:close()
-
-print(code)
 local f, err = load(code)
 if err then
 	error(err)
@@ -60,3 +58,4 @@ end
 local env = f()
 _G.arg = {"./main.nano", "this is a test!"}
 print(env.call("add", 1, 2))
+print(env.call("main"))
