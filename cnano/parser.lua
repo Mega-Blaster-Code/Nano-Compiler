@@ -1451,26 +1451,105 @@ function parser:parseVarDef()
         type = KINDS.VAR_ANY_TYPE
     }
 
-    local canAcceptList = false
-
     if self:expect(TOKENS.COLON) then
-        canAcceptList = true
         self:consume()
         tbl.type = self:parseType()
     end
 
     self:CEexpect(TOKENS.EQUAL_ASSIGNING)
 
-    tbl.expression = self:parseExpression(canAcceptList)
+    tbl.expression = self:parseExpression(true)
 
-    if tbl.type == KINDS.VAR_ANY_TYPE then
-        tbl.type = self:getExpressionType(tbl.expression)
-
-        if not tbl.type then
-            self:error("Failed to infer variable type")
-        end
-    else
+    if tbl.type ~= KINDS.VAR_ANY_TYPE then
         self:checkInitializerType(tbl.type, tbl.expression)
+    else
+        local layers = {}
+        local level = {tbl.expression}
+        local leaf
+
+        while not leaf and #self.errors == 0 do
+            if #level == 0 then
+                self:error("List is empty.")
+                break
+            end
+
+            local found
+            local size = 0
+            local literals = {}
+            local nextLevel = {}
+
+            for _, item in ipairs(level) do
+                local current
+
+                if item.kind == KINDS.LITERAL_LIST or item.kind == KINDS.LITERAL_DYNAMIC then
+                    local isList = item.kind == KINDS.LITERAL_LIST
+                    current = {
+                        type = isList and KINDS.TYPE_LIST or KINDS.TYPE_DYNAMIC
+                    }
+                    size = math.max(size, isList and #item.values or 4)
+                    literals[#literals + 1] = item
+
+                    for _, value in ipairs(item.values) do
+                        nextLevel[#nextLevel + 1] = value
+                    end
+                else
+
+                    current = item
+                    if item.kind then
+                        current = self:getExpressionType(item)
+                    end
+
+                    if current and (current.type == KINDS.TYPE_LIST or current.type == KINDS.TYPE_DYNAMIC) then
+                        size = math.max(size, current.maxSize or 0)
+                        nextLevel[#nextLevel + 1] = current.node
+                    end
+                end
+
+                if not current then
+                    self:error("Failed to ifer variable type")
+                    break
+                end
+
+                if current.type ~= KINDS.TYPE_EXTERN then
+                    if not found then
+                        found = current
+                    elseif found.type ~= current.type or
+                        (current.type ~= KINDS.TYPE_LIST and current.type ~= KINDS.TYPE_DYNAMIC and
+                            not self:compareTypes(found, current)) then
+                        self:error("Inconpatible list element")
+                        break
+                    end
+                end
+            end
+
+            if found and (found.type == KINDS.TYPE_LIST or found.type == KINDS.TYPE_DYNAMIC) then
+                layers[#layers + 1] = {
+                    type = found.type,
+                    maxSize = size,
+                    literals = literals
+                }
+                level = nextLevel
+            else
+                leaf = found or self:makeType(KINDS.TYPE_EXTERN)
+            end
+        end
+
+        local result = leaf or self:makeType(KINDS.TYPE_EXTERN)
+
+        for i = #layers, 1, -1 do
+            local layer = layers[i]
+            result = {
+                type = layer.type,
+                node = result,
+                maxSize = layer.maxSize
+            }
+
+            for _, literal in ipairs(layer.literals) do
+                literal.type = result
+            end
+        end
+
+        tbl.type = result
     end
 
     self:defineVar(tbl)

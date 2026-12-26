@@ -157,41 +157,41 @@ local function __nano_stdlib_free(pointer)
 	return 0;
 end;
 local _M = {extern = {}};
-function _M.mkhlXbdSoyifptVK_newPerson_LPnimMsOLzikSGvI(name, age)
+function _M.rJNCyRYmclqoOPQC_newPerson_FwqcytKfcmcbmkTW(name, age)
 	return {name = name, age = age};
 	
 end;
-function _M.CKBSSLXSUZNvKFbk_setParent_VwJLaOfYgiMcmCQG(child, parent)
+function _M.THZRDzYqZqdQUIzw_setParent_cOfOzztpurDBewST(child, parent)
 	child.parent = parent;
 	return 0;
 	
 end;
-function _M.uoKmdytXJuCUCRzf_getParent_uqFIIzjNooyMFPxl(child)
+function _M.gkRjiQgpEjQmgvDf_getParent_OSVzUIpLNpTQJEVT(child)
 	return __nano_read_field(child, "parent", "Person.parent");
 	
 end;
-function _M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(person)
+function _M.lAjvKApklTBIxIUB_getName_xzZJvzKqsqlxktbr(person)
 	return __nano_read_field(person, "name", "Person.name");
 	
 end;
-function _M.IeiQjMRrXyvejWcc_getAge_PkHdxqjyacwJSMGP(person)
+function _M.nfJMrEzZTPrjAJuB_getAge_aGzagoSQdajexMoF(person)
 	return __nano_read_field(person, "age", "Person.age");
 	
 end;
 function _M.main()
-	local parent = _M.mkhlXbdSoyifptVK_newPerson_LPnimMsOLzikSGvI("robert", 42);
-	local child = _M.mkhlXbdSoyifptVK_newPerson_LPnimMsOLzikSGvI("clara", 8);
+	local parent = _M.rJNCyRYmclqoOPQC_newPerson_FwqcytKfcmcbmkTW("robert", 42);
+	local child = _M.rJNCyRYmclqoOPQC_newPerson_FwqcytKfcmcbmkTW("clara", 8);
 	local memory = __nano_stdlib_alloc(16);
 	__nano_stdlib_free(memory);
 	__nano_io_printInt(__nano_read_field(parent, "age", "Person.age"));
 	__nano_io_printNewLine();
-	_M.CKBSSLXSUZNvKFbk_setParent_VwJLaOfYgiMcmCQG(child, parent);
-	__nano_io_printString(_M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(parent));
+	_M.THZRDzYqZqdQUIzw_setParent_cOfOzztpurDBewST(child, parent);
+	__nano_io_printString(_M.lAjvKApklTBIxIUB_getName_xzZJvzKqsqlxktbr(parent));
 	__nano_io_printNewLine();
-	__nano_io_printString(_M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(child));
+	__nano_io_printString(_M.lAjvKApklTBIxIUB_getName_xzZJvzKqsqlxktbr(child));
 	__nano_io_printNewLine();
-	local claraParent = _M.uoKmdytXJuCUCRzf_getParent_uqFIIzjNooyMFPxl(child);
-	__nano_io_printString(_M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(claraParent));
+	local claraParent = _M.gkRjiQgpEjQmgvDf_getParent_OSVzUIpLNpTQJEVT(child);
+	__nano_io_printString(_M.lAjvKApklTBIxIUB_getName_xzZJvzKqsqlxktbr(claraParent));
 	__nano_io_printNewLine();
 	return 0;
 	
@@ -202,6 +202,10 @@ function _M.call(name, ...)
 	local func = nameToMangled[name];
 	if not func then
 		return nil, "the function " .. name .. " is not declared in the script";
+	end;
+	local ok, result = pcall(func, ...);
+	if not ok then
+		__nano_preruntime_error("oh no", 1);
 	end;
 	return func(...);
 end;
