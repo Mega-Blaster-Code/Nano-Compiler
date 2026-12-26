@@ -66,8 +66,8 @@ local __operand_tags = {
     constant = 0x03,
     opaque = 0x04,
     list = 0x05,
-	dynamic = 0x06,
-    null = 0x07,
+    dynamic = 0x06,
+    null = 0x07
 }
 
 local __constant_tags = {
@@ -274,7 +274,7 @@ function writer:writeType(type_)
         return
     end
 
-	if type_.type == KINDS.TYPE_DYNAMIC then
+    if type_.type == KINDS.TYPE_DYNAMIC then
         self:note("Dynamic")
         self:pushBack(packU8(__dynamic_type_code))
         self:writeType(type_.node)

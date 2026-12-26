@@ -1,13 +1,80 @@
 module "core:main";
 import "core:io";
 import "core:stdlib";
+import "core:dynamic";
+import "core:str";
 
+import "stack";
 import "simple";
 
+private function recu(depth: int, value: int): int{
+	if (depth <= 0){
+		return value + 1
+	}
+	depth = depth - 1;
+	return recu(depth, value + 1);
+}
+
 public function main(): int{
+
+	var result = recu(10, 0);
+	io.printInt(result);
+	io.printNewLine();
+
+	var mydy: Dynamic<Struct<simple.Person>> = {};
+	var dysize: int = dynamic.capacity(mydy);
+
+	var i = 0;
+	while(i < ((dysize + 10) * 2)){
+		var index: string = str.intToString(i);
+		var name: string = str.join(["robert", index], "_", 2);
+		dynamic.insert(mydy, 0, simple.newPerson(name, i));
+		i = i + 1;
+	}
+
+	dysize = dynamic.capacity(mydy);
+	io.printString("dynamic size: ");
+	io.printInt(dysize);
+	io.printNewLine();
+	io.printNewLine();
+
+	i = 0;
+	while(i < dysize){
+		var person: Struct<simple.Person> = dynamic.peek(mydy, i);
+		var name: string = simple.getName(person);
+		var age: int = simple.getAge(person);
+		io.printString("name: ");
+		io.printString(name);
+		io.printNewLine();
+		io.printString("age: ");
+		io.printInt(age);
+		io.printNewLine();
+		io.printNewLine();
+		i = i + 1;
+	}
+
+	var mystack: Struct<stack.Stack> = stack.newStack(8, 4);
+
+	stack.pushInt(mystack, 0x7777777777777777);
+
+	var myint = stack.popString(mystack, 2);
+	io.printString(myint);
+	io.printNewLine();
+
+	myint = stack.popString(mystack, 2);
+	io.printString(myint);
+	io.printNewLine();
+
+	myint = stack.popString(mystack, 2);
+	io.printString(myint);
+	io.printNewLine();
+
+	myint = stack.popString(mystack, 2);
+	io.printString(myint);
+	io.printNewLine();
 	
 	var parent: Struct<simple.Person> = simple.newPerson("robert", 42);
-	var child: Struct<simple.Person> = simple.newPerson("clara", 8);
+	var child: Struct<simple.Person> = simple.newPerson("clara", 22);
 
 	var memory: opaque = stdlib.alloc(16);
 	stdlib.free(memory);

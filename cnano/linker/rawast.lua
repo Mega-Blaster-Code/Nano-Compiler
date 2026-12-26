@@ -84,7 +84,7 @@ function linker:rewrite(node)
 
         node.kind = KINDS.FUNCTION_CALL
         node.name = resolved.mangled_name
-		node.private = resolved.private
+        node.private = resolved.private
         node.builtin = resolved.builtin
         node.module = nil
         node.resolved = nil
@@ -214,7 +214,6 @@ function linker:checkLinked(tree)
 end
 
 function linker:start(tree)
-	
     for _, instr in ipairs(tree.body or {}) do
         if instr.kind == KINDS.IMPORT then
             local mod = self.semantic.modules[instr.module]
@@ -235,13 +234,50 @@ function linker:start(tree)
         self:checkLinked(tree)
     end
 
+    local module = {}
+    for key, value in pairs(tree.module or {}) do
+        module[key] = value
+    end
+
+    module.requirements = {}
+    for modName, names in pairs((tree.module or {}).requirements or {}) do
+        module.requirements[modName] = {}
+        for i, name in ipairs(names) do
+            module.requirements[modName][i] = name
+        end
+    end
+
+    for _, entry in ipairs(self.order) do
+        for modName, names in pairs((entry.tree.module or {}).requirements or {}) do
+            local mod = (entry.modules or {})[modName]
+
+            if mod and mod.builtin then
+                local list = module.requirements[modName] or {}
+                module.requirements[modName] = list
+
+                for _, name in ipairs(names) do
+                    local found = false
+                    for _, existing in ipairs(list) do
+                        if existing == name then
+                            found = true
+                            break
+                        end
+                    end
+
+                    if not found then
+                        list[#list + 1] = name
+                    end
+                end
+            end
+        end
+    end
+
     self.tree = {
         kind = KINDS.PROGRAM,
         body = self.body,
         externs = self:collectExterns(),
-        module = tree.module
+        module = module
     }
-
     self.done = true
 
     return 0, 0

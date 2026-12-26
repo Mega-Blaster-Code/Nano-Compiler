@@ -1,7 +1,70 @@
-42
-robert
-clara
-robert
+11
+dynamic size: 20
+
+name: robert_19
+age: 19
+
+name: robert_18
+age: 18
+
+name: robert_17
+age: 17
+
+name: robert_16
+age: 16
+
+name: robert_15
+age: 15
+
+name: robert_14
+age: 14
+
+name: robert_13
+age: 13
+
+name: robert_12
+age: 12
+
+name: robert_11
+age: 11
+
+name: robert_10
+age: 10
+
+name: robert_9
+age: 9
+
+name: robert_8
+age: 8
+
+name: robert_7
+age: 7
+
+name: robert_6
+age: 6
+
+name: robert_5
+age: 5
+
+name: robert_4
+age: 4
+
+name: robert_3
+age: 3
+
+name: robert_2
+age: 2
+
+name: robert_1
+age: 1
+
+name: robert_0
+age: 0
+
+ww
+ww
+ww
+ww
 42
 robert
 clara

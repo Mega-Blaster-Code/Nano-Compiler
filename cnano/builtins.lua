@@ -152,6 +152,9 @@ _M.define("str", "repeat", {{"str", STRING}, {"amount", INT}}, STRING)
 _M.define("str", "split", {{"str", STRING}, {"delim", STRING}}, dynamic(STRING))
 _M.define("str", "cut", {{"str", STRING}, {"index", STRING}}, list(STRING, 2))
 _M.define("str", "join", {{"str", list(STRING, -1)}, {"sep", STRING}, {"count", INT}}, STRING)
+_M.define("str", "intToString", {{"value", INT}}, STRING)
+_M.define("str", "floatToString", {{"value", FLOAT}}, STRING)
+_M.define("str", "boolToString", {{"value", BOOL}}, STRING)
 
 _M.define("dynamic", "poke", {{"ls", DYNAMIC}, {"index", INT}, {"value", GENERIC}}, INT)
 _M.define("dynamic", "peek", {{"ls", DYNAMIC}, {"index", INT}}, GENERIC)
@@ -171,6 +174,20 @@ _M.define("stdlib", "writeFloat", {{"opaque", OPAQUE}, {"index", INT}, {"value",
 _M.define("stdlib", "writeInt", {{"opaque", OPAQUE}, {"index", INT}, {"value", INT}}, INT) -- 8 bytes
 _M.define("stdlib", "writeString", {{"opaque", OPAQUE}, {"index", INT}, {"value", STRING}}, INT) -- 1 char = 1 byte
 _M.define("stdlib", "writeBool", {{"opaque", OPAQUE}, {"index", INT}, {"value", BOOL}}, INT) -- 1 byte
+
+_M.define("stdlib", "readFloat", {{"opaque", OPAQUE}, {"index", INT}}, FLOAT) -- 8 bytes
+_M.define("stdlib", "readInt", {{"opaque", OPAQUE}, {"index", INT}}, INT) -- 8 bytes
+_M.define("stdlib", "readString", {{"opaque", OPAQUE}, {"index", INT}, {"size", INT}}, STRING) -- 1 char = 1 byte
+_M.define("stdlib", "readBool", {{"opaque", OPAQUE}, {"index", INT}}, BOOL) -- 1 byte
 _M.define("stdlib", "getString", {{"opaque", OPAQUE}}, STRING)
+
+--[[
+core:filessytem
+core:time
+core:random
+core:os
+core:network
+core:iport
+]]
 
 return _M

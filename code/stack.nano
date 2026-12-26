@@ -1,0 +1,64 @@
+module "stack";
+import "core:stdlib";
+import "core:str";
+
+public Struct<Stack>{
+	stack: opaque;
+	size: int;
+	pointer: int;
+}
+
+public function newStack(size: int, count: int): Struct<Stack>{
+	var totalSize = size * count;
+	var stack: Struct<Stack> = Struct<Stack, {
+		.stack = stdlib.alloc(totalSize),
+		.size = totalSize,
+		.pointer = 0,
+	}>;
+
+	return stack;
+}
+
+public function pushInt(stack: Struct<Stack>, value: int): int{
+	stdlib.writeInt(stack->stack, stack->pointer, value);
+	stack->pointer = stack->pointer + stdlib.sizeOfInt();
+	return 0;
+}
+
+public function popInt(stack: Struct<Stack>): int{
+	stack->pointer = stack->pointer - stdlib.sizeOfInt();
+	return stdlib.readInt(stack->stack, stack->pointer);
+}
+
+public function pushFloat(stack: Struct<Stack>, value: float): int{
+	stdlib.writeFloat(stack->stack, stack->pointer, value);
+	stack->pointer = stack->pointer + stdlib.sizeOfFloat();
+	return 0;
+}
+
+public function popFloat(stack: Struct<Stack>): float{
+	stack->pointer = stack->pointer - stdlib.sizeOfFloat();
+	return stdlib.readFloat(stack->stack, stack->pointer);
+}
+
+public function pushBool(stack: Struct<Stack>, value: bool): int{
+	stdlib.writeBool(stack->stack, stack->pointer, value);
+	stack->pointer = stack->pointer + stdlib.sizeOfBool();
+	return 0;
+}
+
+public function popBool(stack: Struct<Stack>): bool{
+	stack->pointer = stack->pointer - stdlib.sizeOfBool();
+	return stdlib.readBool(stack->stack, stack->pointer);
+}
+
+public function pushString(stack: Struct<Stack>, value: string): int{
+	stdlib.writeString(stack->stack, stack->pointer, value);
+	stack->pointer = stack->pointer + str.len(value);
+	return 0;
+}
+
+public function popString(stack: Struct<Stack>, len: int): string{
+	stack->pointer = stack->pointer - len;
+	return stdlib.readString(stack->stack, stack->pointer, len);
+}
