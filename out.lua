@@ -1,3 +1,13 @@
+local function __nano_precolor8_fgcolor(r, g, b)
+	return string.format("\027[38;2;%d;%d;%dm", r, g, b);
+end;
+local function __nano_precolor8_reset()
+	return "\27[0m";
+end;
+local function __nano_preruntime_error(msg, code)
+	io.stderr:write(__nano_precolor8_fgcolor(255, 0, 0) .. "runtime error" .. __nano_precolor8_reset() .. ":\n" .. msg .. "\n\n");
+	os.exit(code or -1);
+end;
 local function __nano_dynamic_new(tbl)
 	local t_to_t = {
 		["string"] = "TYPE_STRING",
@@ -36,83 +46,152 @@ local function __nano_dynamic_new(tbl)
 	f.size = #tbl;
 	return f;
 end;
-local function __nano_dynamic_peek(dynamic, index)
-	local size = dynamic.size;
-	index = index + 1;
-	if index > size then
-		for i = (size + 1), index do
-			dynamic[i] = dynamic[size];
-		end;
-		dynamic.size = index;
+local function __nano_read_field(object, field, label)
+	local value = object[field];
+	if value == nil then;
+		__nano_preruntime_error("read of empty field " .. label, 2);
 	end;
-	return dynamic[index];
-end;
-local function __nano_dynamic_poke(dynamic, index, value)
-	local size = dynamic.size;
-	index = index + 1;
-	if index > size then
-		for i = (size + 1), index do
-			dynamic[i] = dynamic[size];
-		end;
-		dynamic.size = index;
-	end;
-	dynamic[index] = value;
-end;
-local function __nano_dynamic_capacity(dynamic)
-	local size = dynamic.size;
-	return size;
+	return value;
 end;
 local function __nano_io_printInt(value)
-	io.stdout:write(value)
+	io.stdout:write(value);
 	return 0;
 end;
 local function __nano_io_printNewLine()
-	io.stdout:write("\n")
+	io.stdout:write("\n");
 	return 0;
 end;
 local function __nano_io_printString(value)
-	io.stdout:write(value)
+	io.stdout:write(value);
 	return 0;
 end;
-local function __nano_str_split(str, delim)
-	local result = {};
-	if delim == "" then;
-		for i = 1, #str do;
-			result[#result + 1] = string.sub(str, i, i);
-		end;
-		return result;
+local __nano_unpack = table.unpack or unpack;
+local function __nano_packFloat(value)
+	if string.pack then
+		return string.pack("<d", value);
 	end;
-	local start = 1;
-	while true do;
-		local pos = string.find(str, delim, start, true);
-		if not pos then;
-			result[#result + 1] = string.sub(str, start);
-			break;
+	local sign = (value < 0 or (value == 0 and 1 / value < 0)) and 1 or 0
+	value = math.abs(value)
+	local exponent, fraction = 0, 0
+	if value ~= value then
+		exponent, fraction = 2047, 2251799813685248;
+	elseif value == math.huge then
+		exponent = 2047;
+	elseif value ~= 0 then
+		local m, e = math.frexp(value)
+		if e - 1 >= -1022 then
+			exponent = e + 1022
+			fraction = math.floor((m * 2 - 1) * 4503599627370496 + 0.5)
+			if fraction >= 4503599627370496 then
+				fraction = 0
+				exponent = exponent + 1;
+			end;
+		else
+			fraction = math.floor(value / (2 ^ -1074) + 0.5);
 		end;
-		result[#result + 1] = string.sub(str, start, pos - 1);
-		start = pos + #delim;
 	end;
-	local f = __nano_dynamic_new(result);
-	;
-	return f;
+	local low = fraction % 4294967296
+	local high = math.floor(fraction / 4294967296)
+	high = high + exponent * 1048576 + sign * 2147483648
+	local bytes = {}
+	for i = 1, 4 do
+		bytes[i] = low % 256
+		low = math.floor(low / 256);
+	end;
+	for i = 5, 8 do
+		bytes[i] = high % 256
+		high = math.floor(high / 256);
+	end;
+	return string.char(__nano_unpack(bytes));
+end;
+local function __nano_packInt(value)
+	if string.pack then
+		return string.pack("<i8", value);
+	end;
+	local bytes = {}
+	for i = 1, 8 do
+		local byte = value % 256
+		bytes[i] = byte
+		value = (value - byte) / 256;
+	end;
+	return string.char(__nano_unpack(bytes));
+end;
+local function __nano_writeBytes(opaque, index, data)
+	if opaque.freed then
+		return 1;
+	end;
+	if index < 0 or index + #data > opaque.size then
+		return 2;
+	end;
+	for i = 1, #data do
+		opaque[index + i] = data:byte(i);
+	end;
+	return 0;
+end;
+local function __nano_readBytes(opaque, index, size)
+	if opaque.freed then
+		return nil;
+	end;
+	if size < 0 or index < 0 or index + size > opaque.size then
+		return nil;
+	end;
+	local bytes = {}
+	for i = 1, size do
+		bytes[i] = string.char(opaque[index + i]);
+	end;
+	return table.concat(bytes);
+end;
+local function __nano_stdlib_alloc(size)
+	local tbl = {freed = false, size = size}
+	for i = 1, size do
+		tbl[i] = 0;
+	end;
+	return tbl;
+end;
+local function __nano_stdlib_free(pointer)
+	if pointer.freed then
+		__nano_preruntime_error("attempt to free freed memory", 10);
+		return 1;
+	end;
+	pointer.freed = true
+	return 0;
 end;
 local _M = {extern = {}};
-local function aMhidGtkQlaGrahR_do_something_nBKBEwYapdARInvz(x)
-	return (x + 2);
+function _M.mkhlXbdSoyifptVK_newPerson_LPnimMsOLzikSGvI(name, age)
+	return {name = name, age = age};
+	
+end;
+function _M.CKBSSLXSUZNvKFbk_setParent_VwJLaOfYgiMcmCQG(child, parent)
+	child.parent = parent;
+	return 0;
+	
+end;
+function _M.uoKmdytXJuCUCRzf_getParent_uqFIIzjNooyMFPxl(child)
+	return __nano_read_field(child, "parent", "Person.parent");
+	
+end;
+function _M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(person)
+	return __nano_read_field(person, "name", "Person.name");
+	
+end;
+function _M.IeiQjMRrXyvejWcc_getAge_PkHdxqjyacwJSMGP(person)
+	return __nano_read_field(person, "age", "Person.age");
 	
 end;
 function _M.main()
-	aMhidGtkQlaGrahR_do_something_nBKBEwYapdARInvz(1);
-	local l = {1, 2, 3};
-	l[0 + 1 ] = 10;
-	__nano_io_printInt((l[0 + 1 ] + l[2 + 1 ]));
+	local parent = _M.mkhlXbdSoyifptVK_newPerson_LPnimMsOLzikSGvI("robert", 42);
+	local child = _M.mkhlXbdSoyifptVK_newPerson_LPnimMsOLzikSGvI("clara", 8);
+	local memory = __nano_stdlib_alloc(16);
+	__nano_stdlib_free(memory);
+	__nano_io_printInt(__nano_read_field(parent, "age", "Person.age"));
 	__nano_io_printNewLine();
-	local parts = __nano_str_split("on,off,auto", ",");
-	__nano_io_printString(__nano_dynamic_peek(parts, 1));
+	_M.CKBSSLXSUZNvKFbk_setParent_VwJLaOfYgiMcmCQG(child, parent);
+	__nano_io_printString(_M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(parent));
 	__nano_io_printNewLine();
-	local d = __nano_dynamic_new({1, 2});
-	__nano_dynamic_poke(d, 4, 7);
-	__nano_io_printInt(__nano_dynamic_capacity(d));
+	__nano_io_printString(_M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(child));
+	__nano_io_printNewLine();
+	local claraParent = _M.uoKmdytXJuCUCRzf_getParent_uqFIIzjNooyMFPxl(child);
+	__nano_io_printString(_M.sghNZIXNzhVvjzUD_getName_FCLObdcCpHcufpPb(claraParent));
 	__nano_io_printNewLine();
 	return 0;
 	

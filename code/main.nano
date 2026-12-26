@@ -1,24 +1,31 @@
-module "main";
-import "io";
-import "str";
-import "dynamic";
+module "core:main";
+import "core:io";
+import "core:stdlib";
+
 import "simple";
 
 public function main(): int{
-	simple.do_something(1);
 	
-	var l: List<int, 3> = [1, 2, 3];
-	l[0] = 10;
-	io.printInt(l[0] + l[2]); // 13
+	var parent: Struct<simple.Person> = simple.newPerson("robert", 42);
+	var child: Struct<simple.Person> = simple.newPerson("clara", 8);
+
+	var memory: opaque = stdlib.alloc(16);
+	stdlib.free(memory);
+
+	io.printInt(parent->age);
 	io.printNewLine();
 
-	var parts: Dynamic<string> = str.split("on,off,auto", ",");
-	io.printString(dynamic.peek(parts, 1)); // off
+	simple.setParent(child, parent);
+
+	io.printString(simple.getName(parent));
 	io.printNewLine();
 
-	var d: Dynamic<int> = {1, 2};
-	dynamic.poke(d, 4, 7);  // grows to fit index 4
-	io.printInt(dynamic.capacity(d)); // 5
+	io.printString(simple.getName(child));
 	io.printNewLine();
+
+	var claraParent = simple.getParent(child)
+	io.printString(simple.getName(claraParent));
+	io.printNewLine();
+
 	return 0;
 }

@@ -5,6 +5,7 @@ local color8 = cnano.color8
 
 local KINDS = cnano.ASTkinds
 local builtins = cnano.builtins
+local semantic = require("cnano.semantic.basic")
 
 local _M = {}
 
@@ -83,7 +84,6 @@ function linker:rewrite(node)
 
         node.kind = KINDS.FUNCTION_CALL
         node.name = resolved.mangled_name
-		node.exposed = resolved.exposed
 		node.private = resolved.private
         node.builtin = resolved.builtin
         node.module = nil
@@ -190,6 +190,29 @@ function linker:emit(tree, root)
     end
 end
 
+function linker:checkLinked(tree)
+    local units = {}
+
+    for _, entry in ipairs(self.order) do
+        units[#units + 1] = entry
+    end
+
+    units[#units + 1] = {
+        path = self.file_path,
+        tree = tree,
+        modules = self.semantic.modules
+    }
+
+    local pass = semantic.checkLinked(units)
+
+    for _, err in ipairs(pass:getErrors()) do
+        self.errors[#self.errors + 1] = err
+    end
+    for _, warn in ipairs(pass:getWarns()) do
+        self.warns[#self.warns + 1] = warn
+    end
+end
+
 function linker:start(tree)
 	
     for _, instr in ipairs(tree.body or {}) do
@@ -206,6 +229,10 @@ function linker:start(tree)
             self:emit(entry.tree, false)
         end
         self:emit(tree, true)
+    end
+
+    if not self:getFailed() then
+        self:checkLinked(tree)
     end
 
     self.tree = {

@@ -29,6 +29,8 @@ function _M.newIR()
     self.program = {}
 
     self.funcs = {}
+    self.structNames = {}
+    self.usedStructNames = {}
     self.names = {
         main = true,
         [INIT_NAME] = true
@@ -140,6 +142,10 @@ local function defaultValue(t)
             kind = KINDS.LITERAL_DYNAMIC,
             values = {defaultValue(t.node)}
         }
+    elseif kind == KINDS.TYPE_STRUCT then
+        return {
+            kind = KINDS.LITERAL_NULL
+        }
     elseif kind == KINDS.TYPE_OPAQUE then
 		return {
 			kind = KINDS.LITERAL_OPAQUE,
@@ -148,6 +154,11 @@ local function defaultValue(t)
 	end
 
     error("no default value for type " .. tostring(kind))
+end
+
+local function readableName(mangled)
+    local pattern = "^" .. string.rep("%a", 16) .. "_(.-)_" .. string.rep("%a", 16) .. "$"
+    return mangled:match(pattern) or mangled
 end
 
 function IR:openScope()
@@ -192,8 +203,46 @@ function IR:newReg(t, global)
         kind = IRKINDS.REGISTER,
         id = id,
         global = global or false,
-        type = t
+        type = self:irType(t)
     }
+end
+
+function IR:irType(t)
+    if not t or t.ir then
+        return t
+    end
+
+    if t.type == KINDS.TYPE_STRUCT then
+        local name = self.structNames[t.name]
+        if not name then
+            local base = readableName(t.name)
+            name = base
+            local n = 1
+            while self.usedStructNames[name] do
+                n = n + 1
+                name = base .. "_" .. n
+            end
+            self.usedStructNames[name] = true
+            self.structNames[t.name] = name
+        end
+        return {
+            type = t.type,
+            node = {},
+            name = name,
+            ir = true
+        }
+    end
+
+    if t.type == KINDS.TYPE_LIST or t.type == KINDS.TYPE_DYNAMIC then
+        return {
+            type = t.type,
+            node = self:irType(t.node),
+            maxSize = t.maxSize,
+            ir = true
+        }
+    end
+
+    return t
 end
 
 function IR:emit(instr)
@@ -284,6 +333,12 @@ function IR:typeOf(e, hint)
 
     elseif kind == KINDS.VAR_REF then
         return self:lookup(e.name).type
+
+    elseif kind == KINDS.LITERAL_STRUCT then
+        return e.target
+
+    elseif kind == KINDS.FIELD_ACCESS then
+        return e.type
 
     elseif kind == KINDS.CAST then
         return e.target
@@ -478,6 +533,13 @@ function IR:into(dest, new, e)
     elseif kind == KINDS.ARRAY_INDEX then
         self:intoIndex(dest, new, e)
 
+    elseif kind == KINDS.LITERAL_STRUCT then
+        self:intoStruct(dest, new, e)
+
+    elseif kind == KINDS.FIELD_ACCESS then
+        local object = self:value(e.base)
+        self:getField(dest, new, object, e)
+
     elseif kind == KINDS.FUNCTION_CALL then
         if new then
             self:assign(dest, true, defaultValue(dest.type))
@@ -579,6 +641,51 @@ function IR:intoList(dest, new, e)
     end
 end
 
+function IR:getField(dest, new, object, node)
+    self:emit({
+        kind = IRKINDS.GETFIELD,
+        dest = dest,
+        object = object,
+        field = node.field,
+        checked = node.checked,
+        declare = new
+    })
+end
+
+function IR:intoStruct(dest, new, e)
+    if not new then
+        local temp = self:newReg(dest.type)
+        self:intoStruct(temp, true, e)
+        self:assign(dest, false, temp)
+        return
+    end
+
+    local values = {}
+
+    for i, entry in ipairs(e.fields) do
+        local operand = self:value(entry.expression)
+        for j = i + 1, #e.fields do
+            operand = self:stable(operand, e.fields[j].expression)
+        end
+        values[i] = operand
+    end
+
+    self:emit({
+        kind = IRKINDS.NEW,
+        dest = dest,
+        declare = true
+    })
+
+    for i, entry in ipairs(e.fields) do
+        self:emit({
+            kind = IRKINDS.SETFIELD,
+            object = dest,
+            field = entry.name,
+            value = values[i]
+        })
+    end
+end
+
 function IR:callSequence(call)
     local params, instr
 
@@ -653,20 +760,40 @@ function IR:assignment(s)
     local ops = target.ops
 
     for i = 1, #ops - 1 do
-        local index = self:value(ops[i].index)
-        list = self:stable(list, ops[i].index)
-        local inner = self:newReg(list.type.node)
-        self:emit({
-            kind = IRKINDS.INDEX,
-            dest = inner,
-            list = list,
-            index = index,
-            declare = true
-        })
-        list = inner
+        local op = ops[i]
+
+        if op.kind == KINDS.STRUCT_FIELD_ACCESS then
+            local inner = self:newReg(op.type)
+            self:getField(inner, true, list, op)
+            list = inner
+        else
+            local index = self:value(op.index)
+            list = self:stable(list, op.index)
+            local inner = self:newReg(list.type.node)
+            self:emit({
+                kind = IRKINDS.INDEX,
+                dest = inner,
+                list = list,
+                index = index,
+                declare = true
+            })
+            list = inner
+        end
     end
 
     local last = ops[#ops]
+
+    if last.kind == KINDS.STRUCT_FIELD_ACCESS then
+        list = self:stable(list, s.expression)
+        self:emit({
+            kind = IRKINDS.SETFIELD,
+            object = list,
+            field = last.field,
+            value = self:value(s.expression, last.type)
+        })
+        return
+    end
+
     local index = self:value(last.index)
     list = self:stable(list, last.index)
     list = self:stable(list, s.expression)
@@ -779,7 +906,7 @@ function IR:beginFunction(returnType)
     self.returnType = returnType
 end
 
-local registerFields = {"dest", "src", "init", "left", "right", "operand", "list", "index", "value", "cond"}
+local registerFields = {"dest", "src", "init", "left", "right", "operand", "list", "index", "value", "cond", "object"}
 
 local function renumber(code)
     local seen = {}
@@ -833,11 +960,6 @@ function IR:endFunction()
     end
 
     return code
-end
-
-local function readableName(mangled)
-    local pattern = "^" .. string.rep("%a", 16) .. "_(.-)_" .. string.rep("%a", 16) .. "$"
-    return mangled:match(pattern) or mangled
 end
 
 function IR:uniqueName(mangled)

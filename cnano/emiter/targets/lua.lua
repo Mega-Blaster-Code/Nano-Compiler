@@ -4,11 +4,6 @@ local color8 = cnano.color8
 local KINDS = cnano.ASTkinds
 local _M = {}
 
-local function isModuleFunction(self, branch)
-    local isExternalModule = branch.module and branch.module ~= self.ast.module.name
-    return not isExternalModule and not branch.private and (branch.name == "main" or branch.exposed)
-end
-
 local function buildFunction(self, name, args, body)
     self:write("local function " .. name .. "(" .. (args or "") .. ")")
     self:openScope()
@@ -29,7 +24,7 @@ end
 local function buildCall(self, name, args, expression)
     buildFunction(self, name, args, function(self)
         self:write(expression)
-        self:newLine(true)
+        self:newLine(true, ";")
         self:write("return 0")
     end)
 end
@@ -40,6 +35,17 @@ end
 
 local modules = {
     __init = function(self)
+		buildFunction(self, "__nano_precolor8_fgcolor", "r, g, b", function(self)
+			self:write("return string.format(\"\\027[38;2;%d;%d;%dm\", r, g, b)")
+		end)
+		buildFunction(self, "__nano_precolor8_reset", "", function(self)
+			self:write("return \"\\27[0m\"")
+		end)
+		buildFunction(self, "__nano_preruntime_error", "msg, code", function(self)
+			self:write("io.stderr:write(__nano_precolor8_fgcolor(255, 0, 0) .. \"runtime error\" .. __nano_precolor8_reset() .. \":\\n\" .. msg .. \"\\n\\n\")")
+			self:newLine(true, ";")
+			self:write("os.exit(code or -1)")
+		end)
         buildFunction(self, "__nano_dynamic_new", "tbl", function(self)
             self:write("local t_to_t = {")
             self:openScope()
@@ -144,7 +150,19 @@ local modules = {
             self:newLine(true, ";")
             self:write("return f")
         end)
-
+		buildFunction(self, "__nano_read_field", "object, field, label", function(self)
+			self:write("local value = object[field]")
+			self:newLine(true, ";")
+			self:write("if value == nil then")
+			self:openScope()
+			self:newLine(true, ";")
+			self:write("__nano_preruntime_error(\"read of empty field \" .. label, 2)")
+			self:closeScope()
+			self:newLine(true, ";")
+			self:write("end")
+			self:newLine(true, ";")
+			self:write("return value")
+		end)
     end,
     io = {
         printString = function(self, name)
@@ -282,7 +300,7 @@ local modules = {
             buildReturn(self, name, "", "\"lua\"")
         end
     },
-    lib = {
+    stdlib = {
         __init = function(self)
 
             self:write("local __nano_unpack = table.unpack or unpack")
@@ -484,7 +502,7 @@ local modules = {
                 self:write("if pointer.freed then")
                 self:openScope()
                 self:newLine(true)
-                self:write("io.stderr:write(\"attempt to free freed memory\\n\")")
+                self:write("__nano_preruntime_error(\"attempt to free freed memory\", 10)")
                 self:newLine(true, ";")
                 self:write("return 1")
                 self:closeScope()
@@ -515,7 +533,7 @@ local modules = {
                 self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-                self:write("io.stderr:write(\"failed to write float: \" .. result .. \"\\n\")")
+                self:write("__nano_preruntime_error(\"failed to write float: \" .. result .. \"\", 11)")
                 self:newLine(true, ";")
                 self:write("return result")
                 self:closeScope()
@@ -532,7 +550,7 @@ local modules = {
                 self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-                self:write("io.stderr:write(\"failed to write int: \" .. result .. \"\\n\")")
+                self:write("__nano_preruntime_error(\"failed to write int: \" .. result .. \"\", 12)")
                 self:newLine(true, ";")
                 self:write("return result")
                 self:closeScope()
@@ -549,7 +567,7 @@ local modules = {
                 self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-                self:write("io.stderr:write(\"failed to write string: \" .. result .. \"\\n\")")
+                self:write("__nano_preruntime_error(\"failed to write string: \" .. result .. \"\", 13)")
                 self:newLine(true, ";")
                 self:write("return result")
                 self:closeScope()
@@ -566,7 +584,7 @@ local modules = {
                 self:write("if result ~= 0 then")
                 self:openScope()
                 self:newLine(true)
-                self:write("io.stderr:write(\"failed to write bool: \" .. result .. \"\\n\")")
+                self:write("__nano_preruntime_error(\"failed to write bool: \" .. result .. \"\", 14)")
                 self:newLine(true, ";")
                 self:write("return result")
                 self:closeScope()
@@ -587,7 +605,7 @@ local modules = {
                 self:write("if not result then")
                 self:openScope()
                 self:newLine(true)
-                self:write("io.stderr:write(\"failed to read string\\n\")")
+                self:write("__nano_preruntime_error(\"failed to read string\", 15)")
                 self:newLine(true, ";")
                 self:write("return \"\"")
                 self:closeScope()
@@ -841,6 +859,10 @@ function _M.typeText(self, type)
         return "Dynamic<" .. _M.typeText(self, type.node) .. ">"
     end
 
+    if type.type == KINDS.TYPE_STRUCT then
+        return "Struct<" .. tostring(type.struct) .. ">"
+    end
+
     local name = __type_to_name[type.type]
 
     if not name then
@@ -877,6 +899,23 @@ function _M.sameType(a, b)
         return _M.sameType(a.node, b.node)
     end
     return true
+end
+
+local __lua_keywords = {}
+for word in ([[and break do else elseif end false for function goto if in local nil not or repeat return then true
+    until while]]):gmatch("%a+") do
+    __lua_keywords[word] = true
+end
+
+local function fieldRead(object, node)
+    return "__nano_read_field(" .. object .. ", \"" .. node.field .. "\", \"" .. node.label .. "\")"
+end
+
+local function fieldWrite(object, field)
+    if __lua_keywords[field] then
+        return object .. "[\"" .. field .. "\"]"
+    end
+    return object .. "." .. field
 end
 
 function _M.expression(self, expression)
@@ -945,13 +984,35 @@ function _M.expression(self, expression)
         return _M.functionCall(self, expression, true)
     end
 
-    if expression.kind == KINDS.ARRAY_INDEX or expression.kind == KINDS.VAR_REF_FIELDS then
-        local ops = expression.ops
+    if expression.kind == KINDS.LITERAL_STRUCT then
         local f = {}
-        for i, v in ipairs(ops) do
-            f[#f + 1] = "[" .. _M.expression(self, v.index) .. " + 1 ]"
+        for _, entry in ipairs(expression.fields) do
+            local key = entry.name
+            if __lua_keywords[key] then
+                key = "[\"" .. key .. "\"]"
+            end
+            f[#f + 1] = key .. " = " .. _M.expression(self, entry.expression)
         end
-        return _M.expression(self, expression.base) .. table.concat(f)
+        return "{" .. table.concat(f, ", ") .. "}"
+    end
+
+    if expression.kind == KINDS.FIELD_ACCESS then
+        local object = _M.expression(self, expression.base)
+        if expression.base.kind == KINDS.LITERAL_STRUCT then
+            object = "(" .. object .. ")"
+        end
+        return fieldRead(object, expression)
+    end
+
+    if expression.kind == KINDS.ARRAY_INDEX then
+        local result = _M.expression(self, expression.base)
+        if expression.base.kind == KINDS.LITERAL_STRUCT or expression.base.kind == KINDS.LITERAL_LIST then
+            result = "(" .. result .. ")"
+        end
+        for _, v in ipairs(expression.ops) do
+            result = result .. "[" .. _M.expression(self, v.index) .. " + 1 ]"
+        end
+        return result
     end
 
     if expression.kind == KINDS.UNARY_EXPRESSION then
@@ -962,6 +1023,38 @@ function _M.expression(self, expression)
 
     self:error("Unknown expression " .. tostring(expression.kind))
     return "<error: unknown expression>"
+end
+
+function _M.writeTarget(self, target)
+    if target.kind ~= KINDS.VAR_REF_FIELDS then
+        return _M.expression(self, target)
+    end
+
+    local result = target.base.name
+    local inStruct = false
+
+    for i, v in ipairs(target.ops) do
+        local key
+        if v.kind == KINDS.STRUCT_FIELD_ACCESS then
+            key = "\"" .. v.field .. "\""
+        else
+
+            key = _M.expression(self, v.index) .. " + 1"
+        end
+
+        if i < #target.ops and (inStruct or v.kind == KINDS.STRUCT_FIELD_ACCESS) then
+
+            result = "__nano_write_field(" .. result .. ", " .. key .. ")"
+        elseif v.kind == KINDS.STRUCT_FIELD_ACCESS then
+            result = fieldWrite(result, v.field)
+        else
+            result = result .. "[" .. key .. " ]"
+        end
+
+        inStruct = inStruct or v.kind == KINDS.STRUCT_FIELD_ACCESS
+    end
+
+    return result
 end
 
 function _M.declareVariable(self, branch)
@@ -975,7 +1068,7 @@ function _M.declareVariable(self, branch)
 end
 
 function _M.varAssignment(self, branch)
-    local t = _M.expression(self, branch.target)
+    local t = _M.writeTarget(self, branch.target)
     local e = _M.expression(self, branch.expression)
 
     self:write(t)
@@ -997,26 +1090,11 @@ function _M.functionDeclaration(self, branch)
     local name = branch.name
 
     local fa = _M.functionArguments(self, args)
-    local pre = ""
 
-    local isExternalModule = branch.module and branch.module ~= self.ast.module.name
-
-    if not isExternalModule then
-        if not branch.private then
-            if not branch.builtin then
-                pre = "_M."
-            end
-        else
-            if branch.exposed then
-                pre = "_M."
-            end
-        end
-    end
-
-    if not branch.private and (name == "main" or branch.exposed) and not isExternalModule then
-        self:write("function " .. pre .. name)
-    else
+    if branch.private then
         self:write("local function " .. name)
+    else
+        self:write("function _M." .. name)
     end
 
     self:write("(" .. tostring(fa) .. ")")
@@ -1182,14 +1260,70 @@ function _M.loadModules(self)
     end
 end
 
+local function readsField(node)
+    return node.kind == KINDS.FIELD_ACCESS
+end
+
+local function writesThroughField(node)
+    if node.kind ~= KINDS.VAR_REF_FIELDS then
+        return false
+    end
+    for i = 1, #node.ops - 1 do
+        if node.ops[i].kind == KINDS.STRUCT_FIELD_ACCESS then
+            return true
+        end
+    end
+    return false
+end
+
+local function anyNode(node, predicate)
+    if predicate(node) then
+        return true
+    end
+    for _, value in pairs(node) do
+        if type(value) == "table" and anyNode(value, predicate) then
+            return true
+        end
+    end
+    return false
+end
+
+local function buildFieldRead(self)
+    
+end
+
+local function buildFieldWrite(self)
+    buildFunction(self, "__nano_write_field", "object, field", function(self)
+        self:write("local value = object[field]")
+        self:newLine(true)
+        self:write("if value == nil then")
+        self:openScope()
+        self:newLine(true)
+        self:write("value = {}")
+        self:newLine(true, ";")
+        self:write("object[field] = value")
+        self:closeScope()
+        self:newLine(true, ";")
+        self:write("end")
+        self:newLine(true, ";")
+        self:write("return value")
+    end)
+end
+
 function _M.emit(self, ast, program)
-	self.moduleFunctions = {}
+    self.moduleFunctions = {}
     for _, b in ipairs(ast.body) do
-        if b.kind == KINDS.FUNCTION_DECLARATION and isModuleFunction(self, b) then
+        if b.kind == KINDS.FUNCTION_DECLARATION and not b.private then
             self.moduleFunctions[b.name] = true
         end
     end
     _M.loadModules(self)
+    if anyNode(ast.body, readsField) then
+        buildFieldRead(self)
+    end
+    if anyNode(ast.body, writesThroughField) then
+        buildFieldWrite(self)
+    end
     self:write("local _M = {extern = {}}")
     self:newLine(true, ";")
     _M._emit(self, ast)

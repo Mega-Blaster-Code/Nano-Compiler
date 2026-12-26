@@ -1,5 +1,31 @@
 module "simple";
 
-public function do_something(x: int): int{
-	return x:int: + 2;
+public Struct<Person>{
+	public name: string;
+	public age: int;
+	parent: Struct<Person>;
+}
+
+public function newPerson(name: string, age: int): Struct<Person>{
+	return Struct<Person, {
+		.name = name,
+		.age = age,
+	}>
+}
+
+public function setParent(child: Struct<Person>, parent: Struct<Person>): int{
+	child->parent = parent;
+	return 0;
+}
+
+public function getParent(child: Struct<Person>): Struct<Person>{
+	return child->parent;
+}
+
+public function getName(person: Struct<Person>): string{
+	return person->name;
+}
+
+public function getAge(person: Struct<Person>): int{
+	return person->age;
 }

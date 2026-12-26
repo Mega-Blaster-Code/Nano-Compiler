@@ -127,6 +127,10 @@ function writer:typeText(type)
         return "Dynamic<" .. self:typeText(type.node) .. ">"
     end
 
+    if type.type == KINDS.TYPE_STRUCT then
+        return "Struct<" .. self:fieldText(type.name, "struct name") .. ">"
+    end
+
     local name = __type_to_name[type.type]
 
     if not name then
@@ -156,6 +160,9 @@ function writer:operandText(operand)
 
     elseif kind == KINDS.LITERAL_OPAQUE then
         return "%opaque%"
+
+    elseif kind == KINDS.LITERAL_NULL then
+        return "%null%"
 
     elseif kind == KINDS.LITERAL_LIST then
         local items = {}
@@ -239,6 +246,23 @@ function writer:instructionText(instruction)
     elseif kind == IRKINDS.STORE then
         return "store " .. self:operandText(instruction.list) .. " " .. self:operandText(instruction.index) .. " " ..
                    self:operandText(instruction.value)
+
+    elseif kind == IRKINDS.NEW then
+        return self:destText(instruction) .. " new"
+
+    elseif kind == IRKINDS.SETFIELD then
+        return "setfield " .. self:operandText(instruction.object) .. " " ..
+                   self:fieldText(instruction.field, "field name") .. " " .. self:operandText(instruction.value)
+
+    elseif kind == IRKINDS.GETFIELD then
+        local mnemonic = instruction.checked and "getfieldchk" or "getfield"
+        local text = self:operandText(instruction.object) .. " " .. self:fieldText(instruction.field, "field name")
+
+        if instruction.declare then
+            return self:destText(instruction) .. " " .. mnemonic .. " " .. text
+        end
+
+        return mnemonic .. " " .. self:operandText(instruction.dest) .. " " .. text
 
     elseif kind == IRKINDS.PUSH then
         return "push " .. self:operandText(instruction.value)

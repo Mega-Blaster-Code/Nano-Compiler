@@ -8,6 +8,8 @@ local color8 = cnano.color8
 
 local KINDS = cnano.ASTkinds
 
+local builtin = cnano.builtins
+
 local TOKENS, MATCHES
 do
     local INFO = cnano.tokens
@@ -15,14 +17,14 @@ do
 end
 
 local __types = {TOKENS.TYPE_INT, TOKENS.TYPE_FLOAT, TOKENS.TYPE_BOOL, TOKENS.TYPE_STRING, TOKENS.TYPE_LIST,
-                 TOKENS.TYPE_OPAQUE, TOKENS.TYPE_DYNAMIC}
+                 TOKENS.TYPE_OPAQUE, TOKENS.TYPE_DYNAMIC, TOKENS.STRUCT}
 
 local __name_to_type = {
     ["bool"] = KINDS.TYPE_BOOL,
     ["int"] = KINDS.TYPE_INT,
     ["float"] = KINDS.TYPE_FLOAT,
     ["string"] = KINDS.TYPE_STRING,
-    ["opaque"] = KINDS.TYPE_OPAQUE,
+    ["opaque"] = KINDS.TYPE_OPAQUE
 }
 
 local __numbers = {TOKENS.NUMBER_INT, TOKENS.NUMBER_FLOAT}
@@ -39,6 +41,39 @@ local __math_priority_4 = {TOKENS.ADD, TOKENS.SUB}
 local __math_priority_5 = {TOKENS.DIV, TOKENS.MUL, TOKENS.MOD}
 
 local __math_unary = {TOKENS.SUB, TOKENS.NOT}
+
+local __type_display = {
+    [KINDS.TYPE_INT] = "int",
+    [KINDS.TYPE_FLOAT] = "float",
+    [KINDS.TYPE_BOOL] = "bool",
+    [KINDS.TYPE_STRING] = "string",
+    [KINDS.TYPE_OPAQUE] = "opaque"
+}
+
+local function typeName(t)
+    if type(t) ~= "table" then
+        return tostring(t)
+    end
+    if t.type == KINDS.TYPE_LIST then
+        return "List<" .. typeName(t.node) .. ">"
+    end
+    if t.type == KINDS.TYPE_DYNAMIC then
+        return "Dynamic<" .. typeName(t.node) .. ">"
+    end
+    if t.type == KINDS.TYPE_STRUCT then
+        return "Struct<" .. (t.module and (t.module .. ".") or "") .. tostring(t.struct) .. ">"
+    end
+    return __type_display[t.type] or tostring(t.type)
+end
+
+local function findField(def, name)
+    for _, field in ipairs(def.fields) do
+        if field.name == name then
+            return field
+        end
+    end
+    return nil
+end
 
 local _M = {}
 
@@ -62,8 +97,10 @@ function _M.newParser()
         module = {
             name = nil,
             public = {},
-			extern = {},
-            requirements = {}
+            structs = {},
+            structImports = {},
+            requirements = {},
+            prequirements = {}
         }
     }
 
@@ -194,7 +231,7 @@ local function buildMessage(self, msg, level, line, column)
 end
 
 function parser:error(msg)
-	--error(msg)
+    -- error(msg)
     self.errors[#self.errors + 1] = buildMessage(self, msg, "ERROR")
 end
 
@@ -280,6 +317,10 @@ function parser:defineFunc(fn)
     self._funcs = self._funcs or {}
     self._mfuncs = self._mfuncs or {}
     local newName = self:mangleName(fn.name)
+    if self._structs and self._structs[fn.name] then
+        self:error("Function " .. fn.name .. " has the same name as a struct")
+        return
+    end
     if self._mfuncs[fn.name] then
         self:error("Function " .. fn.name .. " already declared")
         return
@@ -296,6 +337,15 @@ function parser:getFunc(name)
     self._mfuncs = self._mfuncs or {}
     self._funcs = self._funcs or {}
     return self._funcs[self._mfuncs[name] or name]
+end
+
+-- structs declared in this module, by source name and by mangled name
+function parser:getStruct(name)
+    return self._structs and self._structs[name]
+end
+
+function parser:getStructByMangled(mangled)
+    return self._mstructs and self._mstructs[mangled]
 end
 
 function parser:getLocalScope()
@@ -356,6 +406,11 @@ function parser:consume()
     self.pointer = self.pointer + 1
 
     self.operations = self.operations + 1
+
+    if not token then
+        self:error("Try to consume nil")
+        return
+    end
 
     self.line = token.line
     self.column = token.column
@@ -502,8 +557,7 @@ function parser:parseCall(extern)
 
     return {
         kind = KINDS.FUNCTION_CALL,
-		private = (fn or {}).private,
-		exposed = (fn or {}).exposed,
+        private = (fn or {}).private,
         args = args,
         name = name
     }
@@ -545,6 +599,10 @@ function parser:parsePrimary(canAcceptList)
 
     if self:expect(TOKENS.NAME) and self:expect(TOKENS.DOT, 1) then
         return self:parseExternCall()
+    end
+
+    if tok.type == TOKENS.STRUCT then
+        return self:parseStructLiteral()
     end
 
     if tok.type == TOKENS.OPEN_PARENTHESES then
@@ -653,7 +711,7 @@ function parser:parsePrimary(canAcceptList)
         }
     end
 
-	if self:expect(TOKENS.OPEN_BRACES) then
+    if self:expect(TOKENS.OPEN_BRACES) then
         if not canAcceptList then
             self:error("Can't declare a Dynamic on a generic declaration")
             return {}
@@ -732,12 +790,113 @@ function parser:parsePostfix(canAcceptList)
             expr.ops[#expr.ops + 1] = {
                 index = index
             }
+        elseif self:expect(TOKENS.POINTER) then
+            self:consume()
+            expr = {
+                kind = KINDS.FIELD_ACCESS,
+                base = expr,
+                field = self:CEexpect(TOKENS.NAME):getString()
+            }
         elseif self:expect(TOKENS.COLON) then
             expr = self:parseCast(expr)
         else
             return expr
         end
     end
+end
+
+function parser:parseStructName()
+    local name = self:CEexpect(TOKENS.NAME):getString()
+
+    if self:expect(TOKENS.DOT) then
+        self:consume()
+        local alias = name
+        name = self:CEexpect(TOKENS.NAME):getString()
+
+        if not self.buffer.module.requirements[alias] then
+            self:error("Module \"" .. alias .. "\" was not imported (used by Struct<" .. alias .. "." .. name .. ">)")
+        end
+        self.buffer.module.structImports[alias] = true
+
+        return {
+            type = KINDS.TYPE_STRUCT,
+            node = {},
+            module = alias,
+            struct = name
+        }
+    end
+
+    local def = self:getStruct(name)
+    if not def then
+        self:error("Undefined struct '" .. name .. "'")
+    end
+
+    return {
+        type = KINDS.TYPE_STRUCT,
+        node = {},
+        struct = name,
+        name = def and def.mangle_name
+    }
+end
+
+function parser:parseStructLiteral()
+    self:CEexpect(TOKENS.STRUCT)
+    self:CEexpect(TOKENS.LESS)
+    local target = self:parseStructName()
+    self:CEexpect(TOKENS.COMMA)
+    self:CEexpect(TOKENS.OPEN_BRACES)
+
+    local def = not target.module and self:getStruct(target.struct)
+    local fields = {}
+    local filled = {}
+
+    while #self.errors == 0 and not self:expect(TOKENS.CLOSED_BRACES) do
+        self:CEexpect(TOKENS.DOT)
+        local name = self:CEexpect(TOKENS.NAME):getString()
+        self:CEexpect(TOKENS.EQUAL_ASSIGNING)
+        local expression = self:parseExpression(true)
+
+        if filled[name] then
+            self:error("Field '" .. name .. "' is filled twice in " .. typeName(target))
+        end
+        filled[name] = true
+
+        if def then
+            local field = findField(def, name)
+            if not field then
+                self:error(typeName(target) .. " has no field '" .. name .. "'")
+            elseif #self.errors == 0 then
+                self:checkInitializerType(field.type, expression)
+            end
+        end
+
+        fields[#fields + 1] = {
+            name = name,
+            expression = expression
+        }
+
+        if not self:expect(TOKENS.COMMA) then
+            break
+        end
+        self:consume()
+    end
+
+    self:CEexpect(TOKENS.CLOSED_BRACES)
+    self:CEexpect(TOKENS.GREATER)
+
+    if def then
+        for _, field in ipairs(def.fields) do
+            if not field.private and not filled[field.name] then
+                self:error("Missing public field '" .. field.name .. "' in " .. typeName(target))
+            end
+        end
+    end
+
+    return {
+        kind = KINDS.LITERAL_STRUCT,
+        target = target,
+        fields = fields
+    }
 end
 
 function parser:parseUnary(canAcceptList)
@@ -869,7 +1028,7 @@ function parser:checkInitializerType(expected, expression)
         return false
     end
     if not self:compareTypes(expected, a) then
-        self:error("Expected " .. tostring(expected.type) .. " received " .. tostring(a.type))
+        self:error("Expected " .. typeName(expected) .. " received " .. typeName(a))
         return false
     end
 
@@ -920,6 +1079,11 @@ function parser:compareTypes(a, b)
         return false
     end
 
+    if ta == KINDS.TYPE_STRUCT then
+        return type(a) == "table" and type(b) == "table" and a.name == b.name and a.module == b.module and a.struct ==
+                   b.struct
+    end
+
     if ta == KINDS.TYPE_LIST then
         local na
         local nb
@@ -937,7 +1101,7 @@ function parser:compareTypes(a, b)
         return self:compareTypes(na, nb)
     end
 
-	if ta == KINDS.TYPE_DYNAMIC then
+    if ta == KINDS.TYPE_DYNAMIC then
         local na
         local nb
         if type(a) == "table" then
@@ -996,6 +1160,32 @@ function parser:getArrayIndexType(expression)
     return _type
 end
 
+function parser:getFieldType(base, name)
+    if not base then
+        return nil
+    end
+
+    -- value or definition comes from another module: checked after linking
+    if base.type == KINDS.TYPE_EXTERN or (base.type == KINDS.TYPE_STRUCT and base.module) then
+        return self:makeType(KINDS.TYPE_EXTERN)
+    end
+
+    if base.type ~= KINDS.TYPE_STRUCT then
+        self:error("'->" .. name .. "' used on a non-struct value " .. typeName(base))
+        return nil
+    end
+
+    local def = self:getStructByMangled(base.name)
+    local field = def and findField(def, name)
+
+    if not field then
+        self:error(typeName(base) .. " has no field '" .. name .. "'")
+        return nil
+    end
+
+    return field.type
+end
+
 function parser:getExpressionType(expression)
     if not expression then
         self:error("Expected expression")
@@ -1025,6 +1215,12 @@ function parser:getExpressionType(expression)
     elseif kind == KINDS.CAST then
         return expression.target
 
+    elseif kind == KINDS.LITERAL_STRUCT then
+        return expression.target
+
+    elseif kind == KINDS.FIELD_ACCESS then
+        return self:getFieldType(self:getExpressionType(expression.base), expression.field)
+
     elseif kind == KINDS.ARRAY_INDEX then
         return self:getArrayIndexType(expression)
 
@@ -1051,7 +1247,7 @@ function parser:getExpressionType(expression)
         end
 
         return self:makeListType(elementType)
-	elseif kind == KINDS.LITERAL_DYNAMIC then
+    elseif kind == KINDS.LITERAL_DYNAMIC then
         local elementType
 
         for _, value in ipairs(expression.values) do
@@ -1211,11 +1407,11 @@ function parser:parseType()
         }
     end
 
-	if tok.type == TOKENS.TYPE_DYNAMIC then
+    if tok.type == TOKENS.TYPE_DYNAMIC then
         self:CEexpect(TOKENS.LESS)
 
         local elementType = self:parseType()
-		
+
         local size = 4
 
         self:CEexpect(TOKENS.GREATER)
@@ -1225,6 +1421,13 @@ function parser:parseType()
             node = elementType,
             maxSize = tonumber(size)
         }
+    end
+
+    if tok.type == TOKENS.STRUCT then
+        self:CEexpect(TOKENS.LESS)
+        local structType = self:parseStructName()
+        self:CEexpect(TOKENS.GREATER)
+        return structType
     end
 
     local typeKind = __name_to_type[tok:getString()]
@@ -1327,17 +1530,10 @@ function parser:parseFunctionDef()
 
     local private = true
 
-	local exposed = false
-
     if self:expect(TOKENS.PRIVATE) or self:expect(TOKENS.PUBLIC) then
         if self:expect(TOKENS.PUBLIC) then
             private = false
         end
-        self:consume()
-    end
-
-	if self:expect(TOKENS.EXTERN) then
-		exposed = true
         self:consume()
     end
 
@@ -1357,8 +1553,7 @@ function parser:parseFunctionDef()
         name = name,
         args = args,
         type = fn_type,
-		private = private,
-		exposed = exposed,
+        private = private,
         kind = KINDS.FUNCTION_DECLARATION,
         body = {
             _from_function = {
@@ -1380,23 +1575,37 @@ function parser:parseFunctionDef()
         }
     end
 
-	if extern then
-		self.buffer.module.extern[name] = {
-			mangle_name = tbl.name,
-            name = name,
-            args = tbl.args,
-            type = tbl.type,
-		}
-	end
-
     return tbl
 end
 
 function parser:checkParseFunctionDef()
     local t = self:Epeek().type
-    if t == TOKENS.FUNCTION or t == TOKENS.PUBLIC or t == TOKENS.PRIVATE or t == TOKENS.EXTERN then
+    local t1 = self:peek(1)
+    local t2 = self:peek(2)
+
+    if not t1 or not t2 then
+        return false
+    end
+
+    t1 = t1.type
+    t2 = t2.type
+
+    local public = false
+    local has = false
+    if t == TOKENS.PUBLIC or t == TOKENS.PRIVATE then
+        public = t == TOKENS.PUBLIC
+        has = true
+    end
+    if has then
+        if t1 == TOKENS.FUNCTION then
+            return true
+        end
+    end
+
+    if t == TOKENS.FUNCTION then
         return true
     end
+
     return false
 end
 
@@ -1524,7 +1733,14 @@ function parser:getAssignableType(target)
         end
 
         for _, op in ipairs(target.ops) do
-            if op.kind == KINDS.INDEX_FIELD_ACCESS then
+            if op.kind == KINDS.STRUCT_FIELD_ACCESS then
+                _type = self:getFieldType(_type, op.field)
+
+                if not _type then
+                    return nil
+                end
+
+            elseif op.kind == KINDS.INDEX_FIELD_ACCESS then
                 local indexType = self:getExpressionType(op.index)
 
                 if not indexType or (indexType.type ~= KINDS.TYPE_INT and indexType.type ~= KINDS.TYPE_EXTERN) then
@@ -1543,7 +1759,7 @@ function parser:getAssignableType(target)
 
                 local index = self:getConstantInteger(op.index)
 
-                if index and _type.type ~= KINDS.TYPE_DYNAMIC then
+                if index and _type.type ~= KINDS.TYPE_DYNAMIC and _type.maxSize then
                     if index < 0 or index >= _type.maxSize then
                         self:error(string.format("List index out of bounds. Maximum size: %d, received index: %d",
                             _type.maxSize, index))
@@ -1572,17 +1788,22 @@ function parser:parseAssignmentTarget()
 
     local ops = {}
 
-    while self:expect(TOKENS.OPEN_BRACKETS) do
-        self:consume()
+    while self:expect(TOKENS.OPEN_BRACKETS) or self:expect(TOKENS.POINTER) do
+        if self:consume().type == TOKENS.POINTER then
+            ops[#ops + 1] = {
+                kind = KINDS.STRUCT_FIELD_ACCESS,
+                field = self:CEexpect(TOKENS.NAME):getString()
+            }
+        else
+            local i = self:parseExpression(false)
 
-        local i = self:parseExpression(false)
+            self:CEexpect(TOKENS.CLOSED_BRACKETS)
 
-        self:CEexpect(TOKENS.CLOSED_BRACKETS)
-
-        ops[#ops + 1] = {
-            kind = KINDS.INDEX_FIELD_ACCESS,
-            index = i
-        }
+            ops[#ops + 1] = {
+                kind = KINDS.INDEX_FIELD_ACCESS,
+                index = i
+            }
+        end
     end
 
     if #ops == 0 then
@@ -1608,8 +1829,8 @@ function parser:parseVarAssignment()
 
     if target_type and expression_type then
         if not self:compareTypes(target_type, expression_type) then
-            self:error("Cannot assign incompatible types. Expected " .. tostring(target_type) .. ", received " ..
-                           tostring(expression_type.type))
+            self:error("Cannot assign incompatible types. Expected " .. typeName(target_type) .. ", received " ..
+                           typeName(expression_type))
         end
     end
 
@@ -1625,34 +1846,32 @@ function parser:checkParseVarAssignment()
         return false
     end
 
-    if self:expect(TOKENS.EQUAL_ASSIGNING, 1) then
-        return true
-    end
-
-    if not self:expect(TOKENS.OPEN_BRACKETS, 1) then
-        return false
-    end
-
     local offset = 1
 
-    while self:expect(TOKENS.OPEN_BRACKETS, offset) do
-        local depth = 0
+    while true do
+        if self:expect(TOKENS.POINTER, offset) then
+            offset = offset + 2
+        elseif self:expect(TOKENS.OPEN_BRACKETS, offset) then
+            local depth = 0
 
-        repeat
-            local token = self:peek(offset)
+            repeat
+                local token = self:peek(offset)
 
-            if not token then
-                return false
-            end
+                if not token then
+                    return false
+                end
 
-            if token.type == TOKENS.OPEN_BRACKETS then
-                depth = depth + 1
-            elseif token.type == TOKENS.CLOSED_BRACKETS then
-                depth = depth - 1
-            end
+                if token.type == TOKENS.OPEN_BRACKETS then
+                    depth = depth + 1
+                elseif token.type == TOKENS.CLOSED_BRACKETS then
+                    depth = depth - 1
+                end
 
-            offset = offset + 1
-        until depth == 0
+                offset = offset + 1
+            until depth == 0
+        else
+            break
+        end
     end
 
     return self:expect(TOKENS.EQUAL_ASSIGNING, offset)
@@ -1670,7 +1889,7 @@ function parser:parseExternCall()
     self:CEexpect(TOKENS.DOT)
     local tbl = {}
     local call = self:parseCall(true)
-    local mod = self.buffer.module.requirements[modName]
+    local mod = self.buffer.module.requirements[modName] or self.buffer.module.prequirements[modName]
     if not mod then
         self:error("Attemp to call a undeclared extern function. Module \"" .. modName .. "\" was not imported")
         return {}
@@ -1690,6 +1909,106 @@ function parser:parseExternCall()
         name = call.name,
         module = modName
     }
+end
+
+function parser:checkParseStructDef()
+    local t = self:Epeek().type
+    local t1 = self:peek(1)
+    if not t1 then
+        return false
+    end
+    t1 = t1.type
+
+    local has = false
+    if t == TOKENS.PUBLIC or t == TOKENS.PRIVATE then
+        has = true
+    end
+
+    if has then
+        if t1 == TOKENS.STRUCT then
+            return true
+        end
+    else
+        if t == TOKENS.STRUCT then
+            return true
+        end
+    end
+
+    return false
+end
+
+function parser:parseStructDef()
+    if #self.scopes ~= 1 then
+        self:error("Can't declare a struct inside of a function or block")
+        return
+    end
+
+    local private = true
+    if self:expect(TOKENS.PRIVATE) or self:expect(TOKENS.PUBLIC) then
+        private = self:consume().type ~= TOKENS.PUBLIC
+    end
+
+    self:CEexpect(TOKENS.STRUCT)
+    self:CEexpect(TOKENS.LESS)
+    local name = self:CEexpect(TOKENS.NAME):getString()
+    self:CEexpect(TOKENS.GREATER)
+
+    self._structs = self._structs or {}
+    self._mstructs = self._mstructs or {}
+
+    if self._structs[name] then
+        self:error("Struct " .. name .. " already declared")
+        return
+    end
+
+    if self._mfuncs and self._mfuncs[name] then
+        self:error("Struct " .. name .. " has the same name as a function")
+        return
+    end
+
+    local first = name:sub(1, 1)
+    if first:lower() == first then
+        self:warn("Struct \"" .. name .. "\" has first caracter in lower case.\nRecomended to use a upper character.")
+    end
+
+    local def = {
+        name = name,
+        mangle_name = self:mangleName(name),
+        private = private,
+        fields = {}
+    }
+
+    self._structs[name] = def
+    self._mstructs[def.mangle_name] = def
+
+    self:CEexpect(TOKENS.OPEN_BRACES)
+
+    while #self.errors == 0 and not self:expect(TOKENS.CLOSED_BRACES) do
+        local field_private = true
+        if self:expect(TOKENS.PRIVATE) or self:expect(TOKENS.PUBLIC) then
+            field_private = self:consume().type ~= TOKENS.PUBLIC
+        end
+
+        local field_name = self:CEexpect(TOKENS.NAME):getString()
+        self:CEexpect(TOKENS.COLON)
+        local field_type = self:parseType()
+        self:CEexpect(TOKENS.SEMICOLON)
+
+        if findField(def, field_name) then
+            self:error("Field '" .. field_name .. "' declared twice in struct " .. name)
+        end
+
+        def.fields[#def.fields + 1] = {
+            name = field_name,
+            type = field_type,
+            private = field_private
+        }
+    end
+
+    self:CEexpect(TOKENS.CLOSED_BRACES)
+
+    local structs = self.buffer.module.structs
+    structs[#structs + 1] = def
 end
 
 function parser:tick()
@@ -1716,7 +2035,7 @@ function parser:tick()
 
     local p = self:peek()
 
-	if self:expect(TOKENS.NAME) and self:expect(TOKENS.DOT, 1) then
+    if self:expect(TOKENS.NAME) and self:expect(TOKENS.DOT, 1) then
         self:pushBack(self:parseExternCall())
         goto continue_tick
     end
@@ -1756,6 +2075,12 @@ function parser:tick()
 
     if self:checkParseComment() then
         self:consume()
+        goto continue_tick
+    end
+
+    if self:checkParseStructDef() then
+        self:parseStructDef()
+
         goto continue_tick
     end
 
@@ -1801,7 +2126,17 @@ function parser:tick()
 
     if self:checkParseImport() then
         self:consume()
-        local module = self:CEexpect(TOKENS.STRING):getString()
+        local fmodule = self:CEexpect(TOKENS.STRING):getString()
+        local module = fmodule
+        local match = false
+        if fmodule:match("^core%:.+$") then
+            module = fmodule:match("^core%:(.+)$")
+            match = true
+        end
+        local b = builtin.getModule(module)
+        if b and not match then
+            self:error("Module \"" .. fmodule .. "\" has the same name as a builtin module \"core:" .. b.name .. "\".")
+        end
         self.buffer.module.requirements[module] = {}
         self:pushBack({
             kind = KINDS.IMPORT,
@@ -1810,11 +2145,10 @@ function parser:tick()
         goto continue_tick
     end
 
-    
-
     if self:expect(TOKENS.MODULE) then
         self:consume()
         local modName = self:CEexpect(TOKENS.STRING):getString()
+
         if self.buffer.module.name then
             self:warn("Module has two name definitions")
             if self.buffer.module.name ~= modName then

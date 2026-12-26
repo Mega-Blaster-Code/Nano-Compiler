@@ -161,16 +161,16 @@ _M.define("dynamic", "capacity", {{"ls", DYNAMIC}}, INT)
 _M.define("dynamic", "lenght", {{"ls", DYNAMIC}}, INT)
 _M.define("dynamic", "free", {{"ls", DYNAMIC}}, INT)
 
-_M.define("lib", "alloc", {{"size", INT}}, OPAQUE)
-_M.define("lib", "free", {{"pointer", OPAQUE}}, INT)
-_M.define("lib", "sizeOfFloat", {}, INT) -- 8 bytes
-_M.define("lib", "sizeOfInt", {}, INT) -- 8 bytes
-_M.define("lib", "sizeOfString", {{"str", STRING}}, INT) -- size of string in bytes
-_M.define("lib", "sizeOfBool", {}, INT) -- 1 byte
-_M.define("lib", "writeFloat", {{"opaque", OPAQUE}, {"index", INT}, {"value", FLOAT}}, INT) -- 8 bytes
-_M.define("lib", "writeInt", {{"opaque", OPAQUE}, {"index", INT}, {"value", INT}}, INT) -- 8 bytes
-_M.define("lib", "writeString", {{"opaque", OPAQUE}, {"index", INT}, {"value", STRING}}, INT) -- 1 char = 1 byte
-_M.define("lib", "writeBool", {{"opaque", OPAQUE}, {"index", INT}, {"value", BOOL}}, INT) -- 1 byte
-_M.define("lib", "getString", {{"opaque", OPAQUE}}, STRING)
+_M.define("stdlib", "alloc", {{"size", INT}}, OPAQUE)
+_M.define("stdlib", "free", {{"pointer", OPAQUE}}, INT)
+_M.define("stdlib", "sizeOfFloat", {}, INT) -- 8 bytes
+_M.define("stdlib", "sizeOfInt", {}, INT) -- 8 bytes
+_M.define("stdlib", "sizeOfString", {{"str", STRING}}, INT) -- size of string in bytes
+_M.define("stdlib", "sizeOfBool", {}, INT) -- 1 byte
+_M.define("stdlib", "writeFloat", {{"opaque", OPAQUE}, {"index", INT}, {"value", FLOAT}}, INT) -- 8 bytes
+_M.define("stdlib", "writeInt", {{"opaque", OPAQUE}, {"index", INT}, {"value", INT}}, INT) -- 8 bytes
+_M.define("stdlib", "writeString", {{"opaque", OPAQUE}, {"index", INT}, {"value", STRING}}, INT) -- 1 char = 1 byte
+_M.define("stdlib", "writeBool", {{"opaque", OPAQUE}, {"index", INT}, {"value", BOOL}}, INT) -- 1 byte
+_M.define("stdlib", "getString", {{"opaque", OPAQUE}}, STRING)
 
 return _M

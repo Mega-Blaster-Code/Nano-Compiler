@@ -39,7 +39,12 @@ local __opcodes = {
     excall = 0x41,
     ["return"] = 0x42,
     jmp = 0x43,
-    jif = 0x44
+    jif = 0x44,
+
+    new = 0x50,
+    setfield = 0x51,
+    getfield = 0x52,
+    getfieldchk = 0x53
 }
 
 local __type_to_code = {
@@ -51,6 +56,8 @@ local __type_to_code = {
 }
 
 local __list_type_code = 0x06
+local __struct_type_code = 0x07
+local __dynamic_type_code = 0x08
 
 local __operand_tags = {
     none = 0x00,
@@ -60,6 +67,7 @@ local __operand_tags = {
     opaque = 0x04,
     list = 0x05,
 	dynamic = 0x06,
+    null = 0x07,
 }
 
 local __constant_tags = {
@@ -268,8 +276,15 @@ function writer:writeType(type_)
 
 	if type_.type == KINDS.TYPE_DYNAMIC then
         self:note("Dynamic")
-        self:pushBack(packU8(__list_type_code))
+        self:pushBack(packU8(__dynamic_type_code))
         self:writeType(type_.node)
+        return
+    end
+
+    if type_.type == KINDS.TYPE_STRUCT then
+        self:note("Struct")
+        self:pushBack(packU8(__struct_type_code))
+        self:writeName(type_.name, "struct name")
         return
     end
 
@@ -351,6 +366,10 @@ function writer:writeOperand(operand)
     elseif kind == KINDS.LITERAL_OPAQUE then
         self:note("%opaque%")
         self:pushBack(packU8(__operand_tags.opaque))
+
+    elseif kind == KINDS.LITERAL_NULL then
+        self:note("%null%")
+        self:pushBack(packU8(__operand_tags.null))
 
     elseif kind == KINDS.LITERAL_LIST then
         local values = operand.values or {}
@@ -444,6 +463,22 @@ function writer:writeBody(instruction)
         self:writeOperand(instruction.list)
         self:writeOperand(instruction.index)
         self:writeOperand(instruction.value)
+
+    elseif kind == IRKINDS.NEW then
+        self:writeOpcode("new")
+        self:writeType((instruction.dest or {}).type)
+        self:writeOperand(instruction.dest)
+
+    elseif kind == IRKINDS.SETFIELD then
+        self:writeOpcode("setfield")
+        self:writeOperand(instruction.object)
+        self:writeName(instruction.field, "field name")
+        self:writeOperand(instruction.value)
+
+    elseif kind == IRKINDS.GETFIELD then
+        self:writeDest(instruction, instruction.checked and "getfieldchk" or "getfield")
+        self:writeOperand(instruction.object)
+        self:writeName(instruction.field, "field name")
 
     elseif kind == IRKINDS.PUSH then
         self:writeOpcode("push")

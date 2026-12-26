@@ -73,7 +73,8 @@ end
 
 local function warnUnused(self, alias, tree)
     local used = tree.module and tree.module.requirements and tree.module.requirements[alias]
-    if used and #used == 0 then
+    local structImports = (tree.module and tree.module.structImports) or {}
+    if used and #used == 0 and not structImports[alias] then
         self:warn("Unused import " .. alias)
     end
 end

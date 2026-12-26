@@ -10,6 +10,7 @@ local tokens = {
     GREATER = "GREATER", -- >
     GREATER_EQUAL = "GREATER_EQUAL", -- >=
     COLON = "COLON", -- :
+    POINTER = "POINTER", -- ->
 
     OPEN_BRACES = "OPEN_BRACES", -- {
     OPEN_BRACKETS = "OPEN_BRACKETS", -- [
@@ -51,6 +52,8 @@ local tokens = {
     TYPE_OPAQUE = "TYPE_OPAQUE",
     TYPE_DYNAMIC = "TYPE_DYNAMIC",
 
+	STRUCT = "STRUCT",
+
     FUNCTION = "FUNCTION",
     WHILE = "WHILE",
     BREAK = "BREAK",
@@ -59,7 +62,6 @@ local tokens = {
     IMPORT = "IMPORT",
     PUBLIC = "PUBLIC",
     PRIVATE = "PRIVATE",
-    EXTERN = "EXTERN",
     MODULE = "MODULE",
 
     IF = "IF",
@@ -149,6 +151,9 @@ local matches = {
         str = "-",
         type = tokens.SUB
     }, {
+        str = "->",
+        type = tokens.POINTER
+    }, {
         str = "*",
         type = tokens.MUL
     }, {
@@ -183,6 +188,9 @@ local matches = {
         str = "Dynamic",
         type = tokens.TYPE_DYNAMIC
     }, {
+		str = "Struct",
+		type = tokens.STRUCT
+	},{
         str = "import",
         type = tokens.IMPORT
     }, {
@@ -191,9 +199,6 @@ local matches = {
     }, {
         str = "private",
         type = tokens.PRIVATE
-    }, {
-        str = "extern",
-        type = tokens.EXTERN
     }, {
         str = "module",
         type = tokens.MODULE

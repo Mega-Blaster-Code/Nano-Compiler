@@ -57,4 +57,4 @@ if err then
 end
 local env = f()
 _G.arg = {"./main.nano", "this is a test!"}
-print(env.call("main"))
+env.call("main")
